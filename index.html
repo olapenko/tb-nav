@@ -227,98 +227,136 @@
       font-weight: 700;
     }
 
-    .user { display: flex; align-items: center; gap: 12px; }
+    .user { display: flex; align-items: center; gap: 8px; }   /* 8px per QA account card */
 
     .avatar {
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       flex-shrink: 0;
       display: grid;
       place-items: center;
       border-radius: 50%;
       background: var(--contrast-bg);
       color: var(--contrast-fg);
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
     }
 
-    .user-name { font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+    /* min-width 0 lets the text column shrink so long names and emails
+       (the display-name fallback) ellipsise instead of overflowing the card */
+    .tb-user-info { min-width: 0; }
+
+    .user-name, .user-role { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-name { font-size: 14px; font-weight: 500; line-height: 1.3; }
     .user-role { font-size: 12px; line-height: 1.3; color: var(--on-theme-muted); }
 
     /* ---------- App: account block ---------- */
 
     .account-block { position: relative; }
 
+    /* The whole card is the hover target: full-bleed, edge to edge */
     .account-btn {
       width: 100%;
       border: 0;
-      border-radius: 8px;
-      padding: 6px;
+      padding: 12px 16px;
       background: none;
       cursor: pointer;
       text-align: left;
       color: inherit;
       font: inherit;
+      transition: background-color .15s;
     }
 
     .account-btn:hover { background: var(--on-theme-hover); }
+    body.sidebar-white .account-btn:hover { background: var(--fill-4); }
+
+    .account-btn:focus-visible { outline: 2px solid var(--on-theme); outline-offset: -2px; }
+    body.sidebar-white .account-btn:focus-visible { outline-color: var(--theme-ink); }
 
     .account-menu {
       position: absolute;
-      min-width: 190px;
-      padding: 6px;
-      border-radius: 10px;
+      left: 8px;
+      right: 8px;
+      padding: 0;
+      border-radius: 4px;
       background: #fff;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
-      border: 1px solid rgba(0, 0, 0, .06);
+      overflow: hidden;
+      box-shadow: 0 0 6px 1px rgba(0, 0, 0, .08), 0 1px 8px 1px rgba(0, 0, 0, .08);
       z-index: 30;
     }
 
     .account-menu[hidden] { display: none; }
-    .account-menu-up { bottom: calc(100% + 8px); left: 0; }
+    .account-menu-up { bottom: calc(100% + 4px); }
 
-    .account-menu-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
-      text-align: left;
-      font-size: 13px;
-      color: var(--ink-87);
+    .account-menu-head {
+      padding: 10px 16px 12px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid var(--line-12);
     }
 
-    .account-menu-item:hover { background: var(--fill-4); }
-    .account-menu-item .material-symbols-rounded { font-size: 18px; color: var(--ink-60); }
+    /* The card shows the name when expanded; in the rail only the avatar is
+       visible, so the flyout carries the name for context */
+    .account-menu-name {
+      display: none;
+      margin-bottom: 3px;   /* air between name and email; margin dies with display:none */
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink-87);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    body.rail .account-menu-name { display: block; }
 
     .account-menu-email {
       display: block;
-      max-width: 220px;
-      padding: 6px 10px 8px;
-      margin-bottom: 4px;
-      border-bottom: 1px solid var(--line-8);
-      font-size: 12px;
+      font-size: 13px;
       color: var(--ink-60);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .sidebar-account {
-      flex-shrink: 0;
-      border-top: 1px solid var(--on-theme-border);
-      padding: 8px;
+    .account-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 8px 16px;
+      line-height: 24px;
+      text-align: left;
+      font-size: 14px;
+      color: var(--ink-87);
     }
 
-    body.sidebar-white .sidebar-account { border-top-color: var(--line-8); }
+    .account-menu-item:hover { background: var(--fill-4); }
+    .account-menu-item .material-symbols-rounded { font-size: 20px; color: var(--ink-60); }
+
+    .sidebar-account {
+      flex-shrink: 0;
+      position: relative;              /* its shadow paints above the list */
+      border-top: 1px solid transparent;   /* keeps height stable */
+      transition: box-shadow .2s, border-color .2s;
+    }
+
+    /* Separators only while the list continues underneath — scrolled to the
+       end, the card sits borderless as the bottom-most row */
+    .sidebar-account.is-scrolled {
+      border-top-color: var(--on-theme-border);
+      box-shadow: 0 -6px 12px -6px rgba(0, 0, 0, .35);
+    }
+
+    body.sidebar-white .sidebar-account.is-scrolled {
+      border-top-color: var(--line-8);
+      box-shadow: 0 -6px 12px -8px rgba(0, 0, 0, .15);
+    }
 
     /* Rail: avatar only, centred; the flyout escapes the clipped sidebar
        via fixed positioning */
-    body.rail .sidebar-account { padding: 4px; }
-    body.rail .account-btn { padding: 6px 0; display: grid; place-items: center; }
+    body.rail .account-btn { padding: 12px 0; display: grid; place-items: center; }
     body.rail .account-btn .tb-user-info { display: none; }
-    body.rail .account-menu { position: fixed; left: 54px; bottom: 8px; right: auto; }
+    body.rail .account-menu { position: fixed; left: 54px; right: auto; bottom: 8px; width: 250px; }
 
     /* ---------- App: sidebar ---------- */
 
@@ -473,38 +511,77 @@
 
     /* ---------- App: rail flyout ---------- */
 
+    /* Popover recipe measured on the QA build: white, 4px corners, no border,
+       double 8%-black shadow, zero card padding with full-bleed 40px rows */
     .nav-flyout {
       position: fixed;
       left: 54px;
       width: 250px;
       z-index: 30;
-      padding: 4px;
-      border-radius: 8px;
+      padding: 0;
+      border-radius: 4px;
       background: #fff;
-      border: 1px solid rgba(0, 0, 0, .06);
-      box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+      overflow: hidden;
+      box-shadow: 0 0 6px 1px rgba(0, 0, 0, .08), 0 1px 8px 1px rgba(0, 0, 0, .08);
     }
 
     .nav-flyout[hidden] { display: none; }
-    .nav-flyout.is-label { width: auto; max-width: 240px; padding: 8px 12px; font-size: 13px; color: var(--ink-87); }
+
+    /* Leaf hover = a proper tooltip (QA-measured: #424242, white 12px, no
+       shadow), theme-agnostic and centred on the row. Carries the NEW badge
+       the rail otherwise hides. */
+    .nav-flyout.is-label {
+      left: 57px;
+      width: auto;
+      max-width: 240px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      background: #424242;
+      color: #fff;
+      font-size: 12px;
+      box-shadow: none;
+      /* A tooltip is never a pointer target — hovering it can't keep it
+         alive or retrigger it, and clicks pass through */
+      pointer-events: none;
+    }
+
+    .nav-flyout.is-label .nav-badge { background: #fff; color: #424242; }
+
+    /* QA motion: panels use ng-zorro's zoomBig pair (200ms), tooltips the MDC
+       tooltip defaults (150ms in, 75ms out) — both scale .8 + fade */
+    .nav-flyout.is-entering { animation: flyout-in .2s cubic-bezier(.08, .82, .17, 1); }
+    .nav-flyout.is-leaving { animation: flyout-out .2s cubic-bezier(.78, .14, .15, .86) forwards; }
+    .nav-flyout.is-label.is-entering { animation: flyout-in .15s cubic-bezier(0, 0, .2, 1); }
+    .nav-flyout.is-label.is-leaving { animation: flyout-out .075s cubic-bezier(.4, 0, 1, 1) forwards; }
+
+    @keyframes flyout-in { from { opacity: 0; transform: scale(.8); } }
+    @keyframes flyout-out { to { opacity: 0; transform: scale(.8); } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-flyout.is-entering,
+      .nav-flyout.is-leaving { animation-duration: .01s; }
+    }
 
     .nav-flyout-title {
       display: block;
-      padding: 8px 12px 6px;
-      font-size: 13px;
+      padding: 8px 16px;
+      font-size: 14px;
       font-weight: 500;
+      line-height: 24px;
       color: var(--ink-87);
     }
 
     .flyout-item {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       width: 100%;
-      padding: 9px 12px;
-      border-radius: 6px;
+      padding: 8px 16px;
+      line-height: 24px;
       text-align: left;
-      font-size: 13px;
+      font-size: 14px;
       color: var(--ink-87);
     }
 
@@ -652,15 +729,15 @@
     .nav-chevron { font-size: 24px; width: 15px; }
 
     .nav-badge {
-      height: 20px;
+      height: 18px;
       padding: 0 6px;
       flex-shrink: 0;
       border-radius: 999px;
       background: var(--contrast-bg);
       color: var(--contrast-fg);
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 500;
-      line-height: 20px;
+      line-height: 18px;
       letter-spacing: .03125em;
     }
 
@@ -697,8 +774,8 @@
     body.sidebar-white .nav-btn.is-active .nav-icon { color: var(--theme-ink); }
     body.sidebar-white .nav-badge { background: var(--theme-soft); color: var(--theme-ink); }
     /* .user-role reads --on-theme-muted (white-alpha on a dark theme) — invisible
-       on a white sidebar without this override */
-    body.sidebar-white .user-role { color: var(--ink-60); }
+       on a white sidebar without this override. .54 as measured on QA. */
+    body.sidebar-white .user-role { color: rgba(0, 0, 0, .54); }
 
     /* ---------- App: content ---------- */
 
@@ -1294,7 +1371,12 @@
         btn.addEventListener("mouseenter", () => {
           if (!state.sidebarOpen) openFlyout(btn, item, fullPath);
         });
-        btn.addEventListener("mouseleave", scheduleCloseFlyout);
+        btn.addEventListener("mouseleave", () => {
+          /* Tooltips dismiss immediately — the grace period only exists for
+             travelling into a panel, which a tooltip doesn't allow */
+          if (navFlyout.classList.contains("is-label")) closeFlyout();
+          else scheduleCloseFlyout();
+        });
       }
 
       return wrap;
@@ -1307,6 +1389,8 @@
 
     function openFlyout(btn, item, fullPath) {
       clearTimeout(flyoutTimer);
+      const wasClosed = navFlyout.hidden || navFlyout.classList.contains("is-leaving");
+      navFlyout.classList.remove("is-leaving");
       navFlyout.textContent = "";
       navFlyout.classList.toggle("is-label", !item.children);
 
@@ -1338,12 +1422,29 @@
         });
       } else {
         navFlyout.append(item.label);
+        if (item.badge) {
+          const badge = el("span", "nav-badge");
+          badge.textContent = item.badge;
+          navFlyout.appendChild(badge);
+        }
       }
 
       navFlyout.hidden = false;
-      /* Top-aligned with the hovered row, clamped to the viewport */
-      const top = btn.getBoundingClientRect().top;
+      /* Section panels top-align with the row (QA popover); leaf tooltips
+         centre on it (QA tooltip). Both clamped to the viewport. */
+      const rect = btn.getBoundingClientRect();
+      const top = item.children
+        ? rect.top
+        : rect.top + rect.height / 2 - navFlyout.offsetHeight / 2;
       navFlyout.style.top = Math.max(8, Math.min(top, window.innerHeight - navFlyout.offsetHeight - 8)) + "px";
+
+      /* Animate a fresh appearance only — moving along the rail swaps the
+         content in place instead of closing and reopening per item */
+      if (wasClosed) {
+        navFlyout.classList.remove("is-entering");
+        void navFlyout.offsetWidth;   /* restart the animation */
+        navFlyout.classList.add("is-entering");
+      }
     }
 
     function scheduleCloseFlyout() {
@@ -1351,10 +1452,26 @@
       flyoutTimer = setTimeout(closeFlyout, 140);
     }
 
-    function closeFlyout() {
+    function closeFlyout(instant) {
       clearTimeout(flyoutTimer);
-      navFlyout.hidden = true;
+      if (navFlyout.hidden) return;
+      navFlyout.classList.remove("is-entering");
+      if (instant === true) {
+        navFlyout.classList.remove("is-leaving");
+        navFlyout.hidden = true;
+        return;
+      }
+      navFlyout.classList.add("is-leaving");
     }
+
+    navFlyout.addEventListener("animationend", (event) => {
+      if (event.animationName === "flyout-out") {
+        navFlyout.hidden = true;
+        navFlyout.classList.remove("is-leaving");
+      } else if (event.animationName === "flyout-in") {
+        navFlyout.classList.remove("is-entering");
+      }
+    });
 
     navFlyout.addEventListener("mouseenter", () => clearTimeout(flyoutTimer));
     navFlyout.addEventListener("mouseleave", scheduleCloseFlyout);
@@ -1530,34 +1647,61 @@
       btn.appendChild(info);
 
       const menu = el("div", "account-menu account-menu-up");
+      menu.setAttribute("role", "menu");
       menu.hidden = true;
 
+      const head = el("div", "account-menu-head");
+      /* Name shows in the rail only (CSS) — skip it when it would just repeat
+         the email fallback */
+      if (userDisplayName(currentUser) !== currentUser.email) {
+        const menuName = el("div", "account-menu-name");
+        menuName.textContent = userDisplayName(currentUser);
+        head.appendChild(menuName);
+      }
       const emailLabel = el("div", "account-menu-email");
       emailLabel.textContent = currentUser.email;
-      menu.appendChild(emailLabel);
+      head.appendChild(emailLabel);
+      menu.appendChild(head);
 
-      const accountItem = el("button", "account-menu-item");
-      accountItem.type = "button";
-      const accountIcon = el("span", "material-symbols-rounded");
-      accountIcon.textContent = "account_circle";
-      accountItem.appendChild(accountIcon);
-      accountItem.append("Account");
+      [["account_circle", "Account"], ["logout", "Logout"]].forEach(([iconName, label]) => {
+        const item = el("button", "account-menu-item");
+        item.type = "button";
+        item.setAttribute("role", "menuitem");
+        const icon = el("span", "material-symbols-rounded");
+        icon.textContent = iconName;
+        item.appendChild(icon);
+        item.append(label);
+        menu.appendChild(item);
+      });
 
-      const logoutItem = el("button", "account-menu-item");
-      logoutItem.type = "button";
-      const logoutIcon = el("span", "material-symbols-rounded");
-      logoutIcon.textContent = "logout";
-      logoutItem.appendChild(logoutIcon);
-      logoutItem.append("Logout");
-
-      menu.appendChild(accountItem);
-      menu.appendChild(logoutItem);
-
+      btn.setAttribute("aria-haspopup", "menu");
+      btn.setAttribute("aria-expanded", "false");
       btn.addEventListener("click", (event) => {
         event.stopPropagation();
-        document.querySelectorAll(".account-menu").forEach((m) => { if (m !== menu) m.hidden = true; });
         menu.hidden = !menu.hidden;
+        btn.setAttribute("aria-expanded", String(!menu.hidden));
       });
+
+      /* In the rail the account is just the bottom section of the strip:
+         hover opens its menu with the same grace timing as section flyovers.
+         Click still toggles (touch, and the expanded format). */
+      let hoverTimer = null;
+      const openOnHover = () => {
+        clearTimeout(hoverTimer);
+        menu.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+      };
+      const scheduleClose = () => {
+        clearTimeout(hoverTimer);
+        hoverTimer = setTimeout(() => {
+          menu.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+        }, 140);
+      };
+      btn.addEventListener("mouseenter", () => { if (!state.sidebarOpen) openOnHover(); });
+      btn.addEventListener("mouseleave", () => { if (!state.sidebarOpen) scheduleClose(); });
+      menu.addEventListener("mouseenter", () => clearTimeout(hoverTimer));
+      menu.addEventListener("mouseleave", () => { if (!state.sidebarOpen) scheduleClose(); });
 
       wrap.appendChild(btn);
       wrap.appendChild(menu);
@@ -1570,8 +1714,16 @@
       slot.appendChild(buildAccountBlock());
     }
 
-    document.addEventListener("click", () => {
+    function closeAccountMenus() {
       document.querySelectorAll(".account-menu").forEach((menu) => { menu.hidden = true; });
+      document.querySelectorAll('.account-btn[aria-expanded="true"]').forEach((btn) => {
+        btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    document.addEventListener("click", closeAccountMenus);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeAccountMenus();
     });
 
     /* ----- Theme ----- */
@@ -1906,10 +2058,23 @@
       }
     });
 
-    /* Separates the sticky search field from menu rows once they scroll under it */
-    document.querySelector(".sidebar-scroll").addEventListener("scroll", (event) => {
-      document.querySelector(".nav-search").classList.toggle("is-scrolled", event.target.scrollTop > 0);
-    });
+    /* Scroll shadows: the search field splits from rows scrolled under it;
+       the account card splits from the list while more of it sits below —
+       and loses the shadow once the list is scrolled to its end. Re-checked
+       on scroll and whenever the list height changes (accordions, rebuilds,
+       rail flips). */
+    const sidebarScroll = document.querySelector(".sidebar-scroll");
+
+    function updateScrollShadows() {
+      document.querySelector(".nav-search").classList.toggle("is-scrolled", sidebarScroll.scrollTop > 0);
+      const moreBelow = sidebarScroll.scrollTop + sidebarScroll.clientHeight < sidebarScroll.scrollHeight - 1;
+      document.querySelector(".sidebar-account").classList.toggle("is-scrolled", moreBelow);
+    }
+
+    sidebarScroll.addEventListener("scroll", updateScrollShadows);
+    const scrollShadowWatcher = new ResizeObserver(updateScrollShadows);
+    scrollShadowWatcher.observe(document.getElementById("nav"));
+    scrollShadowWatcher.observe(sidebarScroll);
 
     document.getElementById("searchToggle").addEventListener("change", (event) => {
       body.classList.toggle("search-off", !event.target.checked);
@@ -1990,7 +2155,8 @@
       body.classList.toggle("rail", !open);
       document.querySelector("#menuToggle .material-symbols-rounded").textContent =
         open ? "menu_open" : "menu";
-      closeFlyout();
+      closeFlyout(true);     /* instant — no exit animation across the flip */
+      closeAccountMenus();   /* a rail-hover menu shouldn't survive the flip */
     }
 
     document.getElementById("menuToggle").addEventListener("click", () => {
