@@ -121,10 +121,12 @@
       padding: 0 16px;
       background: var(--theme);
       color: var(--on-theme);
-      box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+      /* Sits above the sidebar and its sticky search so the shadow reads as a
+         layer over the (same-coloured) sidebar instead of merging with it */
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
       transition: background-color .3s;
       position: relative;
-      z-index: 2;
+      z-index: 10;
     }
 
     .topbar-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
@@ -141,6 +143,27 @@
 
     .round-btn:hover { background: var(--on-theme-hover); }
 
+    /* "Now" snapshot: no working burger. Hidden via visibility so its slot is
+       flush left instead of leaving the burger's empty slot behind. */
+    body.no-collapse #menuToggle { display: none; }
+
+    /* Burger + logo occupy the sidebar-width region, so the page title anchors to
+       the content edge regardless of whether the burger is shown. Collapses to fit
+       when the sidebar is hidden, so the title tucks up next to the burger. */
+    .topbar-lead {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 234px;
+      flex-shrink: 0;
+    }
+
+    body.menu-hidden .topbar-lead { width: auto; }
+    body.brand-hidden .topbar-lead { gap: 0; }
+    /* Collapsed with the logo hidden: clip the lead to the burger so the hidden
+       logo leaves no empty slot and the title tucks up next to the burger */
+    body.menu-hidden.brand-hidden .topbar-lead { width: 40px; overflow: hidden; }
+
     .brand {
       display: flex;
       align-items: center;
@@ -156,12 +179,17 @@
     .page-title {
       font-size: 24px;
       font-weight: 400;
-      margin-left: 4px;
+      /* Aligns with the content area's inner edge (lead 234 + 16 pad + 12 gap
+         + 12 = 274 = sidebar 250 + 24 pad) */
+      margin-left: 12px;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* Collapsed: no content edge to meet, so sit right after the burger */
+    body.menu-hidden .page-title { margin-left: 0; }
 
     .notif { width: 36px; height: 36px; position: relative; }
 
@@ -199,13 +227,84 @@
     .user-name { font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
     .user-role { font-size: 12px; line-height: 1.3; color: var(--on-theme-muted); }
 
+    /* ---------- App: account block ---------- */
+
+    .account-block { position: relative; }
+
+    .account-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      padding: 6px;
+      background: none;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font: inherit;
+    }
+
+    .account-btn:hover { background: var(--on-theme-hover); }
+
+    .account-menu {
+      position: absolute;
+      min-width: 190px;
+      padding: 6px;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+      border: 1px solid rgba(0, 0, 0, .06);
+      z-index: 30;
+    }
+
+    .account-menu[hidden] { display: none; }
+    .account-menu-down { top: calc(100% + 8px); right: 0; }
+    .account-menu-up { bottom: calc(100% + 8px); left: 0; }
+
+    .account-menu-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 13px;
+      color: #1e293b;
+    }
+
+    .account-menu-item:hover { background: #f1f5f9; }
+    .account-menu-item .material-symbols-rounded { font-size: 18px; color: #64748b; }
+
+    .account-menu-email {
+      display: block;
+      max-width: 220px;
+      padding: 6px 10px 8px;
+      margin-bottom: 4px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-account {
+      flex-shrink: 0;
+      border-top: 1px solid var(--on-theme-border);
+      padding: 8px;
+    }
+
+    .sidebar-account[hidden] { display: none; }
+    body.menu-hidden .sidebar-account { display: none; }
+    body.sidebar-white .sidebar-account { border-top-color: #f1f5f9; }
+
     /* ---------- App: sidebar ---------- */
 
     .sidebar {
       width: 250px;
       flex-shrink: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
       background: var(--theme);
       color: var(--on-theme);
       border-right: 1px solid var(--on-theme-border);
@@ -214,9 +313,17 @@
 
     body.menu-hidden .sidebar { width: 0; border-right: 0; }
 
-    .sidebar::-webkit-scrollbar,
+    /* Scrolls independently so a bottom-pinned account block never scrolls away */
+    .sidebar-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+
+    .sidebar-scroll::-webkit-scrollbar,
     .search-overlay::-webkit-scrollbar { width: 6px; }
-    .sidebar::-webkit-scrollbar-thumb,
+    .sidebar-scroll::-webkit-scrollbar-thumb,
     .search-overlay::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .55); border-radius: 999px; }
 
     .nav { width: 250px; padding-bottom: 24px; }
@@ -230,8 +337,12 @@
       width: 250px;
       padding: 8px;
       background: var(--theme);
-      transition: background-color .3s;
+      transition: background-color .3s, box-shadow .2s;
     }
+
+    /* Separates the sticky search field from menu items once they scroll under it */
+    .nav-search.is-scrolled { box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .35); }
+    body.sidebar-white .nav-search.is-scrolled { box-shadow: 0 6px 12px -8px rgba(0, 0, 0, .15); }
 
     body.search-off .nav-search { display: none; }
 
@@ -260,6 +371,23 @@
       font: inherit;
       font-size: 14px;
     }
+
+    .nav-search-clear {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      color: var(--on-theme-muted);
+      cursor: pointer;
+    }
+
+    .nav-search-clear[hidden] { display: none; }
+    .nav-search-clear:hover { color: var(--on-theme); background: var(--on-theme-hover); }
+    .nav-search-clear .material-symbols-rounded { font-size: 16px; color: inherit; }
+    body.sidebar-white .nav-search-clear { color: #94a3b8; }
+    body.sidebar-white .nav-search-clear:hover { color: #334155; background: #eef2f6; }
 
     .nav-search-field input::placeholder { color: var(--on-theme-muted); }
 
@@ -317,6 +445,30 @@
     .search-result mark { background: none; color: var(--theme-ink); font-weight: 700; }
     .search-empty { padding: 10px; font-size: 13px; color: #94a3b8; }
 
+    .search-recent-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px 4px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+
+    .search-recent-clear {
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: #64748b;
+      padding: 2px 4px;
+    }
+
+    .search-recent-clear:hover { color: #1e293b; }
+    .search-recent-result .material-symbols-rounded { color: #94a3b8; }
+
     .nav-btn {
       display: flex;
       align-items: center;
@@ -332,6 +484,7 @@
     .nav-btn:hover { background: var(--on-theme-hover); }
     .nav-btn.is-active { background: var(--on-theme-active); }
     .nav-btn[data-level="2"] { padding-left: 32px; }
+    .nav-btn[data-level="3"] { padding-left: 48px; }
 
     .nav-icon { font-size: 18px; width: 18px; height: 18px; }
 
@@ -416,6 +569,7 @@
     /* Under a heading the indent loses its meaning — items sit flush at the
        level-1 position (must follow the 42px rule above to win when combined) */
     body.demote-sections .nav-btn[data-level="2"] { padding-left: 16px; }
+    body.demote-sections .nav-btn[data-level="3"] { padding-left: 32px; }
 
     /* White sidebar */
     body.sidebar-white .sidebar { background: #fff; color: #334155; border-right-color: var(--border); }
@@ -434,6 +588,33 @@
       flex: 1;
       min-width: 0;
       overflow: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .content-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 0 24px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .content-tabs[hidden] { display: none; }
+
+    .content-tab {
+      padding: 14px 8px;
+      border-bottom: 2px solid transparent;
+      font-size: 14px;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .content-tab:hover { color: var(--text); }
+    .content-tab.is-active { color: var(--theme-ink); border-bottom-color: var(--theme-ink); }
+
+    .content-body {
+      flex: 1;
       display: grid;
       place-items: center;
       color: #94a3b8;
@@ -517,6 +698,20 @@
       color: #334155;
     }
 
+    .text-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font: inherit;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .text-input:focus { outline: none; border-color: #94a3b8; }
+
     .btn-row { display: flex; gap: 8px; margin-top: 8px; }
 
     .mini-btn {
@@ -567,11 +762,13 @@
   <div class="app">
     <header class="topbar">
       <div class="topbar-group">
-        <button type="button" class="round-btn" id="menuToggle" aria-label="Toggle sidebar">
-          <span class="material-symbols-rounded">menu</span>
-        </button>
-        <div class="brand">
-          <img src="https://static.eu.thingsboard.cloud/assets/logo_title_white_cloud.svg" alt="ThingsBoard" />
+        <div class="topbar-lead">
+          <button type="button" class="round-btn" id="menuToggle" aria-label="Toggle sidebar">
+            <span class="material-symbols-rounded">menu</span>
+          </button>
+          <div class="brand">
+            <img src="https://static.eu.thingsboard.cloud/assets/logo_title_white_cloud.svg" alt="ThingsBoard" />
+          </div>
         </div>
         <h1 class="page-title" id="pageTitle">Home</h1>
       </div>
@@ -581,29 +778,30 @@
           <span class="material-symbols-rounded">notifications</span>
           <span class="notif-count">4</span>
         </button>
-        <div class="user">
-          <div class="avatar">VH</div>
-          <div>
-            <div class="user-name">Vladyslav Honcharenko</div>
-            <div class="user-role">Tenant admin</div>
-          </div>
-        </div>
+        <div id="accountTopbar"></div>
       </div>
     </header>
 
     <div class="app-body">
       <aside class="sidebar">
-        <div class="nav-search">
-          <label class="nav-search-field">
-            <span class="material-symbols-rounded">search</span>
-            <input type="text" id="menuSearch" placeholder="Search menu…" autocomplete="off" />
-          </label>
+        <div class="sidebar-scroll">
+          <div class="nav-search">
+            <label class="nav-search-field">
+              <span class="material-symbols-rounded">search</span>
+              <input type="text" id="menuSearch" placeholder="Search menu…" autocomplete="off" />
+              <button type="button" class="nav-search-clear" id="searchClear" title="Clear search" aria-label="Clear search" hidden>
+                <span class="material-symbols-rounded">close</span>
+              </button>
+            </label>
+          </div>
+          <nav class="nav" id="nav"></nav>
         </div>
-        <nav class="nav" id="nav"></nav>
+        <div class="sidebar-account" id="accountSidebar" hidden></div>
       </aside>
       <div class="search-overlay" id="searchOverlay" hidden></div>
       <main class="content">
-        <p>Content area</p>
+        <div class="content-tabs" id="contentTabs" hidden></div>
+        <div class="content-body" id="contentBody">Content area</div>
       </main>
     </div>
   </div>
@@ -617,12 +815,44 @@
     </div>
 
     <section>
-      <span class="control-label">Menu tree</span>
+      <span class="control-label">Top bar</span>
+      <label class="check">
+        <input type="checkbox" id="collapsible" />
+        Collapsible sidebar (burger)
+      </label>
+      <label class="check">
+        <input type="checkbox" id="hideLogo" checked />
+        Hide logo when menu is hidden
+      </label>
+    </section>
+
+    <section>
+      <span class="control-label">Menu</span>
       <select class="select" id="menuVersion"></select>
       <div class="btn-row">
         <button type="button" class="mini-btn" id="expandAll">Expand all</button>
         <button type="button" class="mini-btn" id="collapseAll">Collapse all</button>
       </div>
+      <label class="check">
+        <input type="checkbox" id="sectionHeadings" />
+        Sections as headings
+      </label>
+      <label class="check">
+        <input type="checkbox" id="hideL2Icons" />
+        Hide level 2 icons
+      </label>
+    </section>
+
+    <section>
+      <span class="control-label">Search</span>
+      <label class="check">
+        <input type="checkbox" id="searchToggle" checked />
+        Search field
+      </label>
+      <label class="check">
+        <input type="checkbox" id="recentSearchesToggle" checked />
+        Recent searches
+      </label>
     </section>
 
     <section>
@@ -634,7 +864,11 @@
     </section>
 
     <section>
-      <span class="control-label">Icons</span>
+      <span class="control-label">Appearance</span>
+      <label class="check">
+        <input type="checkbox" id="sidebarWhite" />
+        White sidebar
+      </label>
       <label class="check">
         <input type="checkbox" id="classicIcons" checked />
         Classic Material Icons
@@ -642,32 +876,32 @@
     </section>
 
     <section>
-      <span class="control-label">Sidebar</span>
+      <span class="control-label">Account</span>
+      <span class="sub-label">First name</span>
+      <input type="text" class="text-input" id="accountFirstName" value="John" placeholder="Leave empty to use email" autocomplete="off" />
+      <span class="sub-label">Last name</span>
+      <input type="text" class="text-input" id="accountLastName" value="Doe" autocomplete="off" />
+      <span class="sub-label">Email</span>
+      <input type="text" class="text-input" id="accountEmail" value="john.doe@thingsboard.io" placeholder="Leave empty for default" autocomplete="off" />
+      <span class="sub-label">Placement</span>
       <label class="check">
-        <input type="checkbox" id="sidebarWhite" />
-        Always white
+        <input type="radio" name="accountPlacement" value="topbar" checked />
+        Top bar
       </label>
       <label class="check">
-        <input type="checkbox" id="hideL2Icons" />
-        Hide level 2 icons
+        <input type="radio" name="accountPlacement" value="sidebar" />
+        Sidebar (bottom)
       </label>
       <label class="check">
-        <input type="checkbox" id="sectionHeadings" />
-        Sections as headings
+        <input type="checkbox" id="showRoleToggle" checked />
+        Show role
       </label>
       <label class="check">
-        <input type="checkbox" id="searchToggle" checked />
-        Search field
+        <input type="checkbox" id="accountCompactToggle" />
+        Compact (avatar only)
       </label>
     </section>
 
-    <section>
-      <span class="control-label">Top bar</span>
-      <label class="check">
-        <input type="checkbox" id="hideLogo" checked />
-        Hide logo when menu is hidden
-      </label>
-    </section>
   </aside>
 
   <button type="button" class="chrome-toggle" id="chromeShow" aria-label="Show controls">
@@ -702,22 +936,60 @@
       { name: "Blue Grey", value: "#607d8b" }
     ];
 
+    /* "Before (Cloud, Free)" — the current nav, now detailed to L2/L3 per the
+       reference mind map. "All"/"Groups" recur under several nodes; the full
+       path (not the label) is what identifies each. */
+    /* Sidebar shows `children` (max 2 levels here). `context` holds the deeper
+       sub-pages (L3 tabs etc.) — never rendered in the sidebar, only indexed
+       for search. Matches the real "Current" nav: flat top-level with a few
+       2-level groups (Entities, Profiles, Integrations, Edge, Advanced,
+       Resources, Security). */
     const currentMenu = [
       { label: "Home", icon: "home" },
-      { label: "Alarms", icon: "warning" },
-      { label: "Dashboards", icon: "dashboard" },
-      { label: "Reporting", icon: "analytics" },
+      { label: "Alarms", icon: "warning", context: [
+        { label: "Alarm list", icon: "list_alt" },
+        { label: "Alarm rules", icon: "rule" }
+      ] },
+      { label: "Dashboards", icon: "dashboard", context: [
+        { label: "All", icon: "list" },
+        { label: "Groups", icon: "folder_shared" }
+      ] },
+      { label: "Reporting", icon: "analytics", context: [
+        { label: "Templates", icon: "description" },
+        { label: "Scheduling", icon: "schedule" },
+        { label: "Reports", icon: "summarize" }
+      ] },
       { label: "AI solution creator", icon: "auto_awesome", badge: "NEW" },
-      { label: "IoT Hub", icon: "hub", badge: "NEW" },
+      { label: "IoT Hub", icon: "hub", badge: "NEW", context: [
+        { label: "Installed Items", icon: "inventory_2" },
+        { label: "Device Library", icon: "devices_other" },
+        { label: "Solution Templates", icon: "dashboard_customize" },
+        { label: "Widgets", icon: "widgets" },
+        { label: "Calculated Fields", icon: "functions" },
+        { label: "Alarm Rules", icon: "rule" },
+        { label: "Rule Chains", icon: "account_tree" }
+      ] },
       {
         label: "Entities",
         icon: "category",
         children: [
-          { label: "Devices", icon: "important_devices" },
-          { label: "Assets", icon: "domain" },
-          { label: "Entity views", icon: "view_quilt" },
+          { label: "Devices", icon: "important_devices", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
+          { label: "Assets", icon: "domain", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
+          { label: "Entity views", icon: "view_quilt", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "Gateways", icon: "lan" },
-          { label: "Emulators", icon: "settings_remote" }
+          { label: "Emulators", icon: "settings_remote", context: [
+            { label: "Emulator Catalog", icon: "menu_book" },
+            { label: "Emulators", icon: "settings_remote" }
+          ] }
         ]
       },
       {
@@ -728,8 +1000,15 @@
           { label: "Asset profiles", iconText: "A" }
         ]
       },
-      { label: "Customers", icon: "groups" },
-      { label: "Users", icon: "account_circle" },
+      { label: "Customers", icon: "groups", context: [
+        { label: "All", icon: "list" },
+        { label: "Groups", icon: "folder_shared" },
+        { label: "Hierarchy", icon: "account_tree" }
+      ] },
+      { label: "Users", icon: "account_circle", context: [
+        { label: "All", icon: "list" },
+        { label: "Groups", icon: "folder_shared" }
+      ] },
       {
         label: "Integrations center",
         icon: "integration_instructions",
@@ -744,7 +1023,10 @@
         label: "Edge management",
         icon: "settings_input_antenna",
         children: [
-          { label: "Instances", icon: "router" },
+          { label: "Instances", icon: "router", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "Rule chain templates", icon: "account_tree" },
           { label: "Integration templates", icon: "input" },
           { label: "Converter templates", icon: "transform" }
@@ -765,18 +1047,44 @@
         label: "Resources",
         icon: "folder",
         children: [
-          { label: "Widgets library", icon: "widgets" },
+          { label: "Widgets library", icon: "widgets", context: [
+            { label: "Widgets", icon: "widgets" },
+            { label: "Widget bundles", icon: "view_module" }
+          ] },
           { label: "Image gallery", icon: "photo_library" },
           { label: "SCADA symbols", icon: "view_in_ar" },
           { label: "JavaScript library", iconText: "JS" },
           { label: "Resources library", icon: "apps" }
         ]
       },
-      { label: "Notification center", icon: "speaker_notes" },
-      { label: "Mobile center", icon: "smartphone" },
+      { label: "Notification center", icon: "speaker_notes", context: [
+        { label: "Inbox", icon: "inbox" },
+        { label: "Sent", icon: "send" },
+        { label: "Recipients", icon: "groups" },
+        { label: "Templates", icon: "description" },
+        { label: "Rules", icon: "rule" }
+      ] },
+      { label: "Mobile center", icon: "smartphone", context: [
+        { label: "Bundles", icon: "inventory_2" },
+        { label: "Applications", icon: "apps" },
+        { label: "QR code widget", icon: "qr_code" }
+      ] },
       { label: "API usage", icon: "analytics" },
-      { label: "White labeling", icon: "format_paint" },
-      { label: "Settings", icon: "settings" },
+      { label: "White labeling", icon: "format_paint", context: [
+        { label: "General", icon: "tune" },
+        { label: "Login", icon: "login" },
+        { label: "Mail templates", icon: "mail" },
+        { label: "Custom translation", icon: "translate" },
+        { label: "Custom menu", icon: "menu" }
+      ] },
+      { label: "Settings", icon: "settings", context: [
+        { label: "Home", icon: "home" },
+        { label: "Mail server", icon: "mail" },
+        { label: "Notifications", icon: "notifications" },
+        { label: "Repository", icon: "folder_open" },
+        { label: "Auto-commit", icon: "bolt" },
+        { label: "AI models", icon: "smart_toy" }
+      ] },
       {
         label: "Security",
         icon: "shield",
@@ -786,36 +1094,79 @@
           { label: "Secrets storage", icon: "key" },
           { label: "Self registration", icon: "group_add" },
           { label: "Audit logs", icon: "track_changes" },
-          { label: "OAuth 2.0", icon: "security" }
+          { label: "OAuth 2.0", icon: "security", context: [
+            { label: "Domains", icon: "language" },
+            { label: "OAuth 2.0 Clients", icon: "apps" }
+          ] }
         ]
       },
-      { label: "Plan and billing", icon: "credit_card" }
+      { label: "Plan and billing", icon: "credit_card", context: [
+        { label: "Subscription", icon: "card_membership" },
+        { label: "Audit logs", icon: "track_changes" }
+      ] }
     ];
 
+    /* Same rules as currentMenu: `children` render in the sidebar (2 levels),
+       `context` is search-only depth. Grouped structure from the RC v43 nav. */
     const rc43Menu = [
       { label: "Home", icon: "home" },
-      { label: "IoT Hub", icon: "hub", badge: "NEW" },
-      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW" },
+      { label: "IoT Hub", icon: "hub", badge: "NEW", context: [
+        { label: "Installed Items", icon: "inventory_2" },
+        { label: "Devices", icon: "important_devices" },
+        { label: "Solution Templates", icon: "dashboard_customize" },
+        { label: "Widgets", icon: "widgets" },
+        { label: "Calculated Fields", icon: "functions" },
+        { label: "Alarm Rules", icon: "rule" },
+        { label: "Rule Chains", icon: "account_tree" }
+      ] },
+      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW", context: [
+        { label: "Chats menu", icon: "forum" }
+      ] },
       {
         label: "Monitor",
         icon: "dashboard",
         children: [
-          { label: "Alarms", icon: "warning" },
-          { label: "Dashboards", icon: "dashboard" },
-          { label: "Notifications", icon: "speaker_notes" },
-          { label: "Reports", icon: "analytics" }
+          { label: "Alarms", icon: "warning", context: [
+            { label: "Alarm list", icon: "list_alt" },
+            { label: "Alarm rules", icon: "rule" }
+          ] },
+          { label: "Dashboards", icon: "dashboard", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
+          { label: "Notifications", icon: "speaker_notes", context: [
+            { label: "Inbox", icon: "inbox" },
+            { label: "Sent", icon: "send" },
+            { label: "Recipients", icon: "groups" },
+            { label: "Templates", icon: "description" },
+            { label: "Rules", icon: "rule" }
+          ] },
+          { label: "Reports", icon: "analytics", context: [
+            { label: "Templates", icon: "description" },
+            { label: "Scheduling", icon: "schedule" },
+            { label: "Reports", icon: "summarize" }
+          ] }
         ]
       },
       {
         label: "Devices & assets",
         icon: "category",
         children: [
-          { label: "Devices", icon: "important_devices" },
+          { label: "Devices", icon: "important_devices", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "Gateways", icon: "lan" },
-          { label: "Assets", icon: "domain" },
+          { label: "Assets", icon: "domain", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "Device profiles", iconText: "D" },
           { label: "Asset profiles", iconText: "A" },
-          { label: "Entity views", icon: "view_quilt" },
+          { label: "Entity views", icon: "view_quilt", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "OTA updates", icon: "memory" }
         ]
       },
@@ -823,8 +1174,15 @@
         label: "Customers & users",
         icon: "groups",
         children: [
-          { label: "Customers", icon: "groups" },
-          { label: "Users", icon: "account_circle" },
+          { label: "Customers", icon: "groups", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" },
+            { label: "Hierarchy", icon: "account_tree" }
+          ] },
+          { label: "Users", icon: "account_circle", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "Roles", icon: "shield" }
         ]
       },
@@ -844,12 +1202,21 @@
           { label: "Rule chains", icon: "account_tree" }
         ]
       },
-      { label: "White labeling", icon: "format_paint" },
+      { label: "White labeling", icon: "format_paint", context: [
+        { label: "General", icon: "tune" },
+        { label: "Login", icon: "login" },
+        { label: "Mail templates", icon: "mail" },
+        { label: "Custom translation", icon: "translate" },
+        { label: "Custom menu", icon: "menu" }
+      ] },
       {
         label: "Resources",
         icon: "folder",
         children: [
-          { label: "Widgets", icon: "widgets" },
+          { label: "Widgets", icon: "widgets", context: [
+            { label: "Widgets", icon: "widgets" },
+            { label: "Widget bundles", icon: "view_module" }
+          ] },
           { label: "Images", icon: "photo_library" },
           { label: "SCADA symbols", icon: "view_in_ar" },
           { label: "Scripts", iconText: "JS" },
@@ -861,7 +1228,10 @@
         icon: "shield",
         children: [
           { label: "Two-factor authentication", iconText: "2FA" },
-          { label: "OAuth 2.0", icon: "security" },
+          { label: "OAuth 2.0", icon: "security", context: [
+            { label: "Domains", icon: "language" },
+            { label: "OAuth 2.0 Clients", icon: "apps" }
+          ] },
           { label: "Self registration", icon: "group_add" },
           { label: "Secrets storage", icon: "key" },
           { label: "Audit logs", icon: "track_changes" }
@@ -874,7 +1244,14 @@
           { label: "Version control", icon: "history" },
           { label: "Task manager", icon: "fact_check" },
           { label: "Scheduler", icon: "schedule" },
-          { label: "Settings", icon: "settings" },
+          { label: "Settings", icon: "settings", context: [
+            { label: "Home", icon: "home" },
+            { label: "Mail server", icon: "mail" },
+            { label: "Notifications", icon: "notifications" },
+            { label: "Repository", icon: "folder_open" },
+            { label: "Auto-commit", icon: "bolt" },
+            { label: "AI models", icon: "smart_toy" }
+          ] },
           { label: "API usage", icon: "analytics" }
         ]
       },
@@ -882,14 +1259,21 @@
         label: "Edge management",
         icon: "settings_input_antenna",
         children: [
-          { label: "Instances", icon: "router" },
+          { label: "Instances", icon: "router", context: [
+            { label: "All", icon: "list" },
+            { label: "Groups", icon: "folder_shared" }
+          ] },
           { label: "Rule chain templates", icon: "account_tree" },
           { label: "Integration templates", icon: "input" },
           { label: "Converter templates", icon: "transform" }
         ]
       },
       { label: "Trendz analytics", icon: "stacked_line_chart" },
-      { label: "Mobile apps", icon: "smartphone" }
+      { label: "Mobile apps", icon: "smartphone", context: [
+        { label: "Bundles", icon: "inventory_2" },
+        { label: "Applications", icon: "apps" },
+        { label: "QR code widget", icon: "qr_code" }
+      ] }
     ];
 
     /* New menu variants: add an entry here and it appears in the selector. */
@@ -900,10 +1284,26 @@
 
     const state = {
       menu: "current",
+      collapsible: false,
       sidebarOpen: true,
       hideLogo: true,
       hideL2: false,
-      activePage: "Home"
+      activePage: "Home",
+      activeTab: null,
+      showRole: true,
+      accountPlacement: "topbar",
+      accountCompact: false,
+      recentSearchesOn: true,
+      recentSearches: []
+    };
+
+    const DEFAULT_EMAIL = "john.doe@thingsboard.io";
+
+    const currentUser = {
+      firstName: "John",
+      lastName: "Doe",
+      email: DEFAULT_EMAIL,
+      role: "Tenant admin"
     };
 
     const body = document.body;
@@ -920,11 +1320,13 @@
 
     /* ----- Navigation ----- */
 
-    function navItem(item, level) {
+    function navItem(item, level, path) {
+      const fullPath = [...path, item.label];
       const wrap = el("div");
       const btn = el("button", "nav-btn");
       btn.type = "button";
       btn.dataset.level = level;
+      btn.dataset.path = fullPath.join(" > ");
 
       if (item.iconText) {
         const box = el("span", "nav-icontext");
@@ -956,30 +1358,74 @@
         btn.appendChild(chevron);
 
         const box = el("div", "nav-children");
-        const openHeight = item.children.length * 40 + "px";
-        box.style.maxHeight = openHeight;
-        item.children.forEach((child) => box.appendChild(navItem(child, 2)));
+        box.style.maxHeight = "0px";
+        item.children.forEach((child) => box.appendChild(navItem(child, level + 1, fullPath)));
         wrap.appendChild(box);
 
         btn.addEventListener("click", () => {
           const isOpen = box.style.maxHeight !== "0px";
-          box.style.maxHeight = isOpen ? "0px" : openHeight;
-          chevron.textContent = isOpen ? "keyboard_arrow_down" : "keyboard_arrow_up";
+          setGroupState(box, !isOpen);
+          const parentBox = wrap.parentElement.closest(".nav-children");
+          if (parentBox) openAncestorChain(parentBox);
         });
       } else {
-        btn.dataset.page = item.label;
-        btn.addEventListener("click", () => setActivePage(item.label));
+        btn.dataset.page = fullPath.join(" > ");
+        btn.addEventListener("click", () => setActivePage(item.label, btn.dataset.page));
       }
 
       return wrap;
     }
 
+    /* Sums each row's fixed 40px height plus any nested (open) sub-groups,
+       recursively. Deliberately not scrollHeight: .nav-children animates
+       max-height over .45s, so reading a parent's scrollHeight right after
+       opening a child measures the child mid-transition (still ~closed),
+       under-sizing the parent and clipping the freshly opened L3 content. */
+    function contentHeight(box) {
+      return [...box.children].reduce((sum, wrap) => {
+        const childBox = wrap.querySelector(":scope > .nav-children");
+        /* +1 accounts for each nested box's own border-bottom (content-box sizing) */
+        return sum + 40 + (childBox ? contentHeight(childBox) + 1 : 0);
+      }, 0);
+    }
+
+    /* Opens (or closes) a .nav-children box, recursing into children first
+       (when opening) so nested L3 groups are already open when this box's
+       own height is computed. */
+    function setGroupState(box, open) {
+      const childBoxes = [...box.children]
+        .map((wrap) => wrap.querySelector(":scope > .nav-children"))
+        .filter(Boolean);
+
+      if (open) childBoxes.forEach((childBox) => setGroupState(childBox, true));
+      box.style.maxHeight = open ? contentHeight(box) + "px" : "0px";
+      const chevron = box.previousElementSibling && box.previousElementSibling.querySelector(".nav-chevron");
+      if (chevron) chevron.textContent = open ? "keyboard_arrow_up" : "keyboard_arrow_down";
+      if (!open) childBoxes.forEach((childBox) => setGroupState(childBox, false));
+    }
+
+    /* Re-sizes every open ancestor box (and opens any that were closed)
+       after a descendant's height changed, so multi-level reveals don't clip. */
+    function openAncestorChain(box) {
+      let node = box;
+      while (node) {
+        if (node.style.maxHeight === "0px") {
+          const chevron = node.previousElementSibling && node.previousElementSibling.querySelector(".nav-chevron");
+          if (chevron) chevron.textContent = "keyboard_arrow_up";
+        }
+        node.style.maxHeight = contentHeight(node) + "px";
+        node = node.parentElement.closest(".nav-children");
+      }
+    }
+
     function buildNav() {
       nav.textContent = "";
       const version = menuVersions.find((v) => v.id === state.menu);
-      version.items.forEach((item) => nav.appendChild(navItem(item, 1)));
+      version.items.forEach((item) => nav.appendChild(navItem(item, 1, [])));
+      setAllGroups(true);
       highlightActive();
       updateL2Control();
+      renderContent();
       searchOverlay.hidden = true;
     }
 
@@ -995,10 +1441,60 @@
       body.classList.toggle("hide-l2-icons", box.checked);
     }
 
-    function setActivePage(label) {
-      state.activePage = label;
+    function setActivePage(label, path) {
+      state.activePage = path;
+      state.activeTab = null;   // renderContent falls back to the first tab
       pageTitle.textContent = label;
       highlightActive();
+      renderContent();
+    }
+
+    /* ----- Content tabs ----- */
+
+    /* Walks children along the active page's path to its node, then renders that
+       node's `context` items (L3) as placeholder tabs — the content-side echo of
+       picking an L3 result in search. */
+    function nodeAtPath(pathStr) {
+      const parts = pathStr.split(" > ");
+      let list = menuVersions.find((v) => v.id === state.menu).items;
+      let node = null;
+      for (const part of parts) {
+        node = (list || []).find((i) => i.label === part);
+        if (!node) return null;
+        list = node.children;
+      }
+      return node;
+    }
+
+    function renderContent() {
+      const tabsBox = document.getElementById("contentTabs");
+      const bodyBox = document.getElementById("contentBody");
+      const node = nodeAtPath(state.activePage);
+      const tabs = node && node.context ? node.context : [];
+
+      tabsBox.textContent = "";
+      tabsBox.hidden = !tabs.length;
+
+      if (!tabs.length) {
+        bodyBox.textContent = node ? node.label : "Content area";
+        return;
+      }
+
+      if (!tabs.some((t) => t.label === state.activeTab)) state.activeTab = tabs[0].label;
+
+      tabs.forEach((tab) => {
+        const btn = el("button", "content-tab");
+        btn.type = "button";
+        btn.textContent = tab.label;
+        btn.classList.toggle("is-active", tab.label === state.activeTab);
+        btn.addEventListener("click", () => {
+          state.activeTab = tab.label;
+          renderContent();
+        });
+        tabsBox.appendChild(btn);
+      });
+
+      bodyBox.textContent = state.activeTab;
     }
 
     function highlightActive() {
@@ -1006,6 +1502,111 @@
         btn.classList.toggle("is-active", btn.dataset.page === state.activePage);
       });
     }
+
+    /* ----- Account ----- */
+
+    function userDisplayName(user) {
+      const name = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
+      return name || user.email;
+    }
+
+    function userInitials(user) {
+      const first = (user.firstName || "").trim()[0] || "";
+      const last = (user.lastName || "").trim()[0] || "";
+      const nameInitials = (first + last).toUpperCase();
+      if (nameInitials) return nameInitials;
+
+      /* No name → fall back to the email: first letter of the local part
+         ("name") plus first letter of the domain, e.g. vhoncharenko@thingsboard.io → VT */
+      const [local, domain] = (user.email || "").split("@");
+      const localInitial = (local || "")[0] || "";
+      const domainInitial = (domain || "")[0] || "";
+      return (localInitial + domainInitial).toUpperCase() || "?";
+    }
+
+    /* Builds one instance of the account block; topbar and sidebar each get
+       their own so the dropdown can open in the right direction for each. */
+    function buildAccountBlock(placement) {
+      const wrap = el("div", "account-block");
+
+      const btn = el("button", "user account-btn");
+      btn.type = "button";
+
+      const avatar = el("div", "avatar");
+      avatar.textContent = userInitials(currentUser);
+      btn.appendChild(avatar);
+
+      /* Compact (avatar only) applies to the top bar; in the sidebar the row is
+         wide and an avatar alone looks stranded, so it always shows the name. */
+      const compact = state.accountCompact && placement === "topbar";
+      if (!compact) {
+        const info = el("div");
+        const name = el("div", "user-name");
+        name.textContent = userDisplayName(currentUser);
+        info.appendChild(name);
+        if (state.showRole) {
+          const role = el("div", "user-role");
+          role.textContent = currentUser.role;
+          info.appendChild(role);
+        }
+        btn.appendChild(info);
+      }
+
+      const menu = el("div", placement === "sidebar" ? "account-menu account-menu-up" : "account-menu account-menu-down");
+      menu.hidden = true;
+
+      const emailLabel = el("div", "account-menu-email");
+      emailLabel.textContent = currentUser.email;
+      menu.appendChild(emailLabel);
+
+      const accountItem = el("button", "account-menu-item");
+      accountItem.type = "button";
+      const accountIcon = el("span", "material-symbols-rounded");
+      accountIcon.textContent = "account_circle";
+      accountItem.appendChild(accountIcon);
+      accountItem.append("Account");
+
+      const logoutItem = el("button", "account-menu-item");
+      logoutItem.type = "button";
+      const logoutIcon = el("span", "material-symbols-rounded");
+      logoutIcon.textContent = "logout";
+      logoutItem.appendChild(logoutIcon);
+      logoutItem.append("Logout");
+
+      menu.appendChild(accountItem);
+      menu.appendChild(logoutItem);
+
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        document.querySelectorAll(".account-menu").forEach((m) => { if (m !== menu) m.hidden = true; });
+        menu.hidden = !menu.hidden;
+      });
+
+      wrap.appendChild(btn);
+      wrap.appendChild(menu);
+      return wrap;
+    }
+
+    function renderAccounts() {
+      /* Compact is a top-bar-only option — disable it while the profile sits in
+         the sidebar so the control can't claim to do something it won't. */
+      document.getElementById("accountCompactToggle").disabled = state.accountPlacement === "sidebar";
+
+      const topbarSlot = document.getElementById("accountTopbar");
+      const sidebarSlot = document.getElementById("accountSidebar");
+
+      /* Mutually exclusive: the profile lives in exactly one place at a time. */
+      topbarSlot.textContent = "";
+      if (state.accountPlacement === "topbar") topbarSlot.appendChild(buildAccountBlock("topbar"));
+
+      sidebarSlot.textContent = "";
+      sidebarSlot.hidden = state.accountPlacement !== "sidebar";
+      if (state.accountPlacement === "sidebar") sidebarSlot.appendChild(buildAccountBlock("sidebar"));
+    }
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".account-menu").forEach((menu) => { menu.hidden = true; });
+    });
 
     /* ----- Theme ----- */
 
@@ -1092,10 +1693,9 @@
     });
 
     function setAllGroups(open) {
-      nav.querySelectorAll(".nav-children").forEach((box) => {
-        box.style.maxHeight = open ? box.children.length * 40 + "px" : "0px";
-        box.previousElementSibling.querySelector(".nav-chevron").textContent =
-          open ? "keyboard_arrow_up" : "keyboard_arrow_down";
+      [...nav.children].forEach((wrap) => {
+        const box = wrap.querySelector(":scope > .nav-children");
+        if (box) setGroupState(box, open);
       });
     }
 
@@ -1106,6 +1706,7 @@
 
     const searchInput = document.getElementById("menuSearch");
     const searchOverlay = document.getElementById("searchOverlay");
+    const searchClear = document.getElementById("searchClear");
     let searchActive = -1;
 
     /* Keyboard focus stays in the input; the highlight walks the rows */
@@ -1117,15 +1718,40 @@
       rows[searchActive].scrollIntoView({ block: "nearest" });
     }
 
+    /* Indexes both `children` (sidebar rows) and `context` (search-only sub-pages
+       that are never rendered), so L3 stays findable even though it's not shown.
+       A breadcrumb of ancestor labels rides along so results in different
+       branches — "All" under both Customers and Devices — stay identifiable.
+
+       Each result also carries two candidate icons so the list mirrors the
+       sidebar: `iconShown` is the deepest rendered row's icon (the L2 item, or
+       L1 for a top-level page), `iconHidden` is always the L1 section icon —
+       used when "Hide level 2 icons" is on, since L2 rows then show no icon.
+       `chain` is the rendered ancestors (context tabs inherit their parent's). */
     function searchIndex() {
       const items = [];
       const version = menuVersions.find((v) => v.id === state.menu);
-      version.items.forEach((item) => {
-        items.push({ label: item.label, icon: item.icon, iconText: item.iconText, parent: null, isGroup: Boolean(item.children) });
-        (item.children || []).forEach((child) => {
-          items.push({ label: child.label, icon: child.icon, iconText: child.iconText, parent: item.label, isGroup: false });
+
+      function walk(list, pathLabels, chain, rendered) {
+        list.forEach((item) => {
+          const fullLabels = [...pathLabels, item.label];
+          const myChain = rendered ? [...chain, item] : chain;
+          const shownSrc = myChain[Math.min(myChain.length - 1, 1)];
+          const hiddenSrc = myChain[0];
+          items.push({
+            label: item.label,
+            breadcrumb: pathLabels.join(" • "),
+            path: fullLabels.join(" > "),
+            isGroup: Boolean(item.children),
+            iconShown: { icon: shownSrc.icon, iconText: shownSrc.iconText },
+            iconHidden: { icon: hiddenSrc.icon, iconText: hiddenSrc.iconText }
+          });
+          if (item.children) walk(item.children, fullLabels, myChain, true);
+          if (item.context) walk(item.context, fullLabels, myChain, false);
         });
-      });
+      }
+
+      walk(version.items, [], [], true);
       return items;
     }
 
@@ -1144,12 +1770,63 @@
       return span;
     }
 
+    /* Most recent first, case-insensitive de-duped, capped so the list stays
+       one screen tall. Recorded whenever a result is actually picked, not on
+       every keystroke — otherwise it'd fill up with half-typed fragments. */
+    function addRecentSearch(query) {
+      const q = query.trim();
+      if (!q) return;
+      state.recentSearches = [q, ...state.recentSearches.filter((r) => r.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+    }
+
+    function renderRecentSearches() {
+      const heading = el("div", "search-recent-heading");
+      heading.append("Recent searches");
+      const clear = el("button", "search-recent-clear");
+      clear.type = "button";
+      clear.textContent = "Clear";
+      clear.addEventListener("click", (event) => {
+        event.stopPropagation();
+        state.recentSearches = [];
+        renderSearch();
+      });
+      heading.appendChild(clear);
+      searchOverlay.appendChild(heading);
+
+      state.recentSearches.forEach((query, index) => {
+        const row = el("button", "search-result search-recent-result");
+        row.type = "button";
+        row.addEventListener("mouseenter", () => setSearchActive(index));
+        const icon = el("span", "material-symbols-rounded");
+        icon.textContent = "history";
+        row.appendChild(icon);
+        const text = el("span", "search-result-text");
+        const title = el("span", "search-result-title");
+        title.textContent = query;
+        text.appendChild(title);
+        row.appendChild(text);
+        row.addEventListener("click", () => {
+          searchInput.value = query;
+          renderSearch();
+        });
+        searchOverlay.appendChild(row);
+      });
+
+      searchOverlay.hidden = false;
+      setSearchActive(0);
+    }
+
     function renderSearch() {
       const query = searchInput.value.trim().toLowerCase();
       searchOverlay.textContent = "";
       searchActive = -1;
+      searchClear.hidden = !searchInput.value;
       if (!query) {
-        searchOverlay.hidden = true;
+        if (state.recentSearchesOn && state.recentSearches.length) {
+          renderRecentSearches();
+        } else {
+          searchOverlay.hidden = true;
+        }
         return;
       }
 
@@ -1160,24 +1837,28 @@
         searchOverlay.appendChild(none);
       }
 
+      /* Show the icon that matches the sidebar under the current setting:
+         the L2 row's icon normally, the L1 section icon when L2 icons are hidden. */
+      const hideL2 = body.classList.contains("hide-l2-icons");
       matches.forEach((item, index) => {
         const row = el("button", "search-result");
         row.type = "button";
         row.addEventListener("mouseenter", () => setSearchActive(index));
-        if (item.iconText) {
+        const iconSrc = hideL2 ? item.iconHidden : item.iconShown;
+        if (iconSrc.iconText) {
           const box = el("span", "nav-icontext");
-          box.textContent = item.iconText;
+          box.textContent = iconSrc.iconText;
           row.appendChild(box);
         } else {
           const icon = el("span", "material-symbols-rounded");
-          icon.textContent = item.icon || "chevron_right";
+          icon.textContent = iconSrc.icon || "chevron_right";
           row.appendChild(icon);
         }
         const text = el("span", "search-result-text");
         text.appendChild(highlight(item.label, query));
-        if (item.parent) {
+        if (item.breadcrumb) {
           const context = el("span", "search-result-context");
-          context.textContent = item.parent;
+          context.textContent = item.breadcrumb;
           text.appendChild(context);
         }
         row.appendChild(text);
@@ -1188,35 +1869,69 @@
       setSearchActive(0);
     }
 
+    function findNavBtn(path) {
+      return [...nav.querySelectorAll(".nav-btn")].find((b) => b.dataset.path === path);
+    }
+
+    /* A `context` result (L3 sub-page) has no sidebar row of its own, so walk up
+       its path to the deepest ancestor that IS rendered and reveal that. Returns
+       { path, btn } of the row to reveal, or null. */
+    function nearestRenderedAncestor(fullPath) {
+      const parts = fullPath.split(" > ");
+      for (let n = parts.length; n >= 1; n--) {
+        const p = parts.slice(0, n).join(" > ");
+        const btn = findNavBtn(p);
+        if (btn) return { path: p, btn };
+      }
+      return null;
+    }
+
     function pickResult(item) {
-      if (!item.isGroup) setActivePage(item.label);
-      revealInSidebar(item);
+      addRecentSearch(searchInput.value);
+      const target = nearestRenderedAncestor(item.path);
+      if (target) {
+        const isGroup = target.btn.classList.contains("nav-group");
+        /* Title the bar with the page (the rendered row), and if the pick was a
+           deeper L3 tab, open that tab in the content area — so a search hit on a
+           tab lands on its page with the right tab active. A group row just gets
+           expanded, not marked active. */
+        if (!isGroup) {
+          state.activePage = target.path;
+          state.activeTab = item.path === target.path ? null : item.label;
+          pageTitle.textContent = target.path.split(" > ").pop();
+          highlightActive();
+          renderContent();
+        }
+        revealInSidebar(target.path, isGroup);
+      }
       searchInput.value = "";
       searchOverlay.hidden = true;
     }
 
-    function revealInSidebar(item) {
-      const buttons = [...nav.querySelectorAll(".nav-btn")];
-      const btn = buttons.find((b) =>
-        (item.isGroup ? b.classList.contains("nav-group") : "page" in b.dataset)
-        && b.querySelector(".nav-label").textContent === item.label);
+    /* Matches by full path (not just label) so identically-named items in
+       different branches — "Widgets" under both IoT Hub and Resources,
+       "All"/"Groups" repeated across several nodes — resolve to the one
+       the user actually picked, then opens every ancestor down to it. */
+    function revealInSidebar(path, isGroup) {
+      const btn = findNavBtn(path);
       if (!btn) return;
 
-      const expand = (box, groupBtn) => {
-        if (box && box.style.maxHeight === "0px") {
-          box.style.maxHeight = box.children.length * 40 + "px";
-          groupBtn.querySelector(".nav-chevron").textContent = "keyboard_arrow_up";
-        }
-      };
-      const parentBox = btn.closest(".nav-children");
-      if (parentBox) expand(parentBox, parentBox.previousElementSibling);
-      if (item.isGroup) expand(btn.nextElementSibling, btn);
+      if (isGroup) setGroupState(btn.nextElementSibling, true);
+
+      const parentBox = btn.parentElement.parentElement.closest(".nav-children");
+      if (parentBox) openAncestorChain(parentBox);
 
       btn.scrollIntoView({ block: "center", behavior: "smooth" });
     }
 
     searchInput.addEventListener("input", renderSearch);
     searchInput.addEventListener("focus", renderSearch);
+
+    searchClear.addEventListener("click", () => {
+      searchInput.value = "";
+      renderSearch();
+      searchInput.focus();
+    });
 
     searchInput.addEventListener("keydown", (event) => {
       const rows = searchOverlay.querySelectorAll(".search-result");
@@ -1230,6 +1945,7 @@
       }
       if (event.key === "Escape") {
         searchInput.value = "";
+        searchClear.hidden = true;
         searchOverlay.hidden = true;
       }
     });
@@ -1240,12 +1956,22 @@
       }
     });
 
+    /* Separates the sticky search field from menu rows once they scroll under it */
+    document.querySelector(".sidebar-scroll").addEventListener("scroll", (event) => {
+      document.querySelector(".nav-search").classList.toggle("is-scrolled", event.target.scrollTop > 0);
+    });
+
     document.getElementById("searchToggle").addEventListener("change", (event) => {
       body.classList.toggle("search-off", !event.target.checked);
       if (!event.target.checked) {
         searchInput.value = "";
         searchOverlay.hidden = true;
       }
+    });
+
+    document.getElementById("recentSearchesToggle").addEventListener("change", (event) => {
+      state.recentSearchesOn = event.target.checked;
+      if (!event.target.checked && !searchInput.value.trim()) searchOverlay.hidden = true;
     });
 
     document.getElementById("sidebarWhite").addEventListener("change", (event) => {
@@ -1278,10 +2004,66 @@
       updateBrand();
     });
 
-    document.getElementById("menuToggle").addEventListener("click", () => {
-      state.sidebarOpen = !state.sidebarOpen;
-      body.classList.toggle("menu-hidden", !state.sidebarOpen);
+    document.querySelectorAll('input[name="accountPlacement"]').forEach((radio) => {
+      radio.addEventListener("change", (event) => {
+        if (event.target.checked) {
+          state.accountPlacement = event.target.value;
+          renderAccounts();
+        }
+      });
+    });
+
+    document.getElementById("showRoleToggle").addEventListener("change", (event) => {
+      state.showRole = event.target.checked;
+      renderAccounts();
+    });
+
+    document.getElementById("accountCompactToggle").addEventListener("change", (event) => {
+      state.accountCompact = event.target.checked;
+      renderAccounts();
+    });
+
+    document.getElementById("accountFirstName").addEventListener("input", (event) => {
+      currentUser.firstName = event.target.value.trim();
+      renderAccounts();
+    });
+
+    document.getElementById("accountLastName").addEventListener("input", (event) => {
+      currentUser.lastName = event.target.value.trim();
+      renderAccounts();
+    });
+
+    document.getElementById("accountEmail").addEventListener("input", (event) => {
+      currentUser.email = event.target.value.trim() || DEFAULT_EMAIL;
+      renderAccounts();
+    });
+
+    /* Single source of truth for sidebar visibility, driven by both the top-bar
+       hamburger and the "Show sidebar" control — each keeps the other in sync. */
+    function setSidebarOpen(open) {
+      state.sidebarOpen = open;
+      body.classList.toggle("menu-hidden", !open);
       updateBrand();
+    }
+
+    /* Switches between the two prototype versions. Off = the "now" snapshot: no
+       working burger and the sidebar pinned open. On = the proposed behaviour:
+       the burger collapses the sidebar. "Hide logo when menu is hidden" only
+       does anything in the On version, so it's disabled in the Off one. */
+    function setCollapsible(on) {
+      state.collapsible = on;
+      body.classList.toggle("no-collapse", !on);
+      document.getElementById("hideLogo").disabled = !on;
+      if (!on) setSidebarOpen(true);
+      else updateBrand();
+    }
+
+    document.getElementById("menuToggle").addEventListener("click", () => {
+      if (state.collapsible) setSidebarOpen(!state.sidebarOpen);
+    });
+
+    document.getElementById("collapsible").addEventListener("change", (event) => {
+      setCollapsible(event.target.checked);
     });
 
     function updateBrand() {
@@ -1291,14 +2073,24 @@
     function syncFromControls() {
       state.menu = menuSelect.value;
       state.hideLogo = document.getElementById("hideLogo").checked;
+      setCollapsible(document.getElementById("collapsible").checked);
       const hideL2 = document.getElementById("hideL2Icons");
       if (!hideL2.disabled) state.hideL2 = hideL2.checked;
       body.classList.toggle("sidebar-white", document.getElementById("sidebarWhite").checked);
       body.classList.toggle("demote-sections", document.getElementById("sectionHeadings").checked);
       body.classList.toggle("classic-icons", document.getElementById("classicIcons").checked);
       body.classList.toggle("search-off", !document.getElementById("searchToggle").checked);
+      state.recentSearchesOn = document.getElementById("recentSearchesToggle").checked;
+      currentUser.firstName = document.getElementById("accountFirstName").value.trim();
+      currentUser.lastName = document.getElementById("accountLastName").value.trim();
+      currentUser.email = document.getElementById("accountEmail").value.trim() || DEFAULT_EMAIL;
+      const placement = document.querySelector('input[name="accountPlacement"]:checked');
+      if (placement) state.accountPlacement = placement.value;
+      state.showRole = document.getElementById("showRoleToggle").checked;
+      state.accountCompact = document.getElementById("accountCompactToggle").checked;
       updateBrand();
       buildNav();
+      renderAccounts();
     }
 
     applyTheme(defaultThemes[0]);
