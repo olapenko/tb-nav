@@ -7,8 +7,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet" />
 
   <style>
     @font-face {
@@ -51,8 +51,19 @@
       --contrast-bg: #fff;
       --contrast-fg: #00695c;
 
-      /* Prototype chrome — static */
-      --page: #f1f5f9;
+      /* Fixed ink ramp for white surfaces — black alphas from the product's
+         Material scale (idle/text values measured on the QA build) */
+      --ink-87: rgba(0, 0, 0, .87);
+      --ink-76: rgba(0, 0, 0, .76);
+      --ink-60: rgba(0, 0, 0, .6);
+      --ink-38: rgba(0, 0, 0, .38);
+      --line-12: rgba(0, 0, 0, .12);
+      --line-8: rgba(0, 0, 0, .08);
+      --fill-5: rgba(0, 0, 0, .05);
+      --fill-4: rgba(0, 0, 0, .04);
+
+      /* Prototype chrome (controls panel) — static, not part of the product */
+      --page: #f5f5f5;
       --border: #e2e8f0;
       --text: #0f172a;
       --text-soft: #64748b;
@@ -86,8 +97,12 @@
       cursor: pointer;
     }
 
+    /* Classic Material Icons. Icon weight follows the surface (QA logic):
+       outlined is the base — L1 icons switch to the filled family on dark
+       surfaces only. Same ligature names in both families; the class name
+       is a legacy of the earlier two-set toggle. */
     .material-symbols-rounded {
-      font-family: "Material Symbols Rounded";
+      font-family: "Material Icons Outlined";
       font-weight: normal;
       font-style: normal;
       font-size: 22px;
@@ -101,12 +116,13 @@
       font-feature-settings: "liga";
     }
 
-    /* Same ligature names, different glyph set */
-    body.classic-icons .material-symbols-rounded { font-family: "Material Icons"; }
-
     /* ---------- App: layout ---------- */
 
-    .app { display: flex; flex-direction: column; min-width: 0; }
+    /* Shell mirrors the reference implementation: full-height sidebar on the
+       left (logo, search, nav, account), top bar + content in a column on the
+       right. The burger collapses the sidebar to an icon rail, not away. */
+    .app { display: flex; flex-direction: row; min-width: 0; }
+    .app-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
     .app-body { display: flex; flex: 1; min-height: 0; position: relative; }
 
     /* ---------- App: top bar ---------- */
@@ -118,11 +134,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 16px;
-      padding: 0 16px;
+      padding: 0 24px 0 24px;
       background: var(--theme);
       color: var(--on-theme);
-      /* Sits above the sidebar and its sticky search so the shadow reads as a
-         layer over the (same-coloured) sidebar instead of merging with it */
       box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
       transition: background-color .3s;
       position: relative;
@@ -143,53 +157,57 @@
 
     .round-btn:hover { background: var(--on-theme-hover); }
 
-    /* "Now" snapshot: no working burger. Hidden via visibility so its slot is
-       flush left instead of leaving the burger's empty slot behind. */
-    body.no-collapse #menuToggle { display: none; }
-
-    /* Burger + logo occupy the sidebar-width region, so the page title anchors to
-       the content edge regardless of whether the burger is shown. Collapses to fit
-       when the sidebar is hidden, so the title tucks up next to the burger. */
-    .topbar-lead {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 234px;
-      flex-shrink: 0;
-    }
-
-    body.menu-hidden .topbar-lead { width: auto; }
-    body.brand-hidden .topbar-lead { gap: 0; }
-    /* Collapsed with the logo hidden: clip the lead to the burger so the hidden
-       logo leaves no empty slot and the title tucks up next to the burger */
-    body.menu-hidden.brand-hidden .topbar-lead { width: 40px; overflow: hidden; }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      overflow: hidden;
-      max-width: 200px;
-      transition: max-width .3s, opacity .3s;
-    }
-
-    .brand img { height: 36px; width: auto; max-width: 164px; flex-shrink: 0; }
-    body.theme-light .brand img { filter: brightness(0) opacity(.8); }
-    body.brand-hidden .brand { max-width: 0; opacity: 0; }
-
     .page-title {
       font-size: 24px;
       font-weight: 400;
-      /* Aligns with the content area's inner edge (lead 234 + 16 pad + 12 gap
-         + 12 = 274 = sidebar 250 + 24 pad) */
-      margin-left: 12px;
       min-width: 0;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    /* Collapsed: no content edge to meet, so sit right after the burger */
-    body.menu-hidden .page-title { margin-left: 0; }
+    /* White surfaces: the primary stays in the accents. Two classes because
+       the surfaces can split — `chrome-white` paints the top bar (White mode
+       only), `sidebar-white` paints the sidebar (White mode, or the legacy
+       "white sidebar" override under Primary colour). */
+    body.chrome-white .topbar {
+      background: #fff;
+      color: var(--ink-87);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+    }
+
+    body.chrome-white .topbar .round-btn:hover { background: var(--fill-4); }
+    body.sidebar-white .sidebar .round-btn:hover { background: var(--fill-4); }
+    body.sidebar-white .avatar { background: var(--theme); color: var(--on-theme); }
+    /* Wash on the containing section is a rail-only signal: expanded view
+       keeps exactly one washed row — the active page itself */
+    body.sidebar-white.rail .nav-btn.is-active-parent { background: var(--theme-soft); }
+
+    /* Icon weight is a surface property, not a state signal: L1 filled on
+       dark surfaces, outlined on white; L2 stays outlined everywhere to sit
+       lighter. Letter tiles (D, A, 2FA, JS) have no variants — unaffected. */
+    .nav-btn[data-level="1"] .nav-icon { font-family: "Material Icons"; }
+    body.sidebar-white .nav-btn[data-level="1"] .nav-icon { font-family: "Material Icons Outlined"; }
+
+
+    /* ---------- App: sidebar header ---------- */
+
+    .sidebar-head {
+      height: 64px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px 0 16px;
+    }
+
+    .brand { display: flex; align-items: center; overflow: hidden; }
+    .brand img { height: 36px; width: auto; max-width: 164px; flex-shrink: 0; }
+    body.theme-light .brand img { filter: brightness(0) opacity(.8); }
+    body.sidebar-white .brand img { filter: brightness(0) opacity(.8); }
+
+    body.rail .sidebar-head { padding: 0; justify-content: center; }
+    body.rail .brand { display: none; }
 
     .notif { width: 36px; height: 36px; position: relative; }
 
@@ -257,7 +275,6 @@
     }
 
     .account-menu[hidden] { display: none; }
-    .account-menu-down { top: calc(100% + 8px); right: 0; }
     .account-menu-up { bottom: calc(100% + 8px); left: 0; }
 
     .account-menu-item {
@@ -269,20 +286,20 @@
       border-radius: 6px;
       text-align: left;
       font-size: 13px;
-      color: #1e293b;
+      color: var(--ink-87);
     }
 
-    .account-menu-item:hover { background: #f1f5f9; }
-    .account-menu-item .material-symbols-rounded { font-size: 18px; color: #64748b; }
+    .account-menu-item:hover { background: var(--fill-4); }
+    .account-menu-item .material-symbols-rounded { font-size: 18px; color: var(--ink-60); }
 
     .account-menu-email {
       display: block;
       max-width: 220px;
       padding: 6px 10px 8px;
       margin-bottom: 4px;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--line-8);
       font-size: 12px;
-      color: #94a3b8;
+      color: var(--ink-60);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -294,9 +311,14 @@
       padding: 8px;
     }
 
-    .sidebar-account[hidden] { display: none; }
-    body.menu-hidden .sidebar-account { display: none; }
-    body.sidebar-white .sidebar-account { border-top-color: #f1f5f9; }
+    body.sidebar-white .sidebar-account { border-top-color: var(--line-8); }
+
+    /* Rail: avatar only, centred; the flyout escapes the clipped sidebar
+       via fixed positioning */
+    body.rail .sidebar-account { padding: 4px; }
+    body.rail .account-btn { padding: 6px 0; display: grid; place-items: center; }
+    body.rail .account-btn .tb-user-info { display: none; }
+    body.rail .account-menu { position: fixed; left: 54px; bottom: 8px; right: auto; }
 
     /* ---------- App: sidebar ---------- */
 
@@ -305,15 +327,22 @@
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
+      overflow: hidden;
       background: var(--theme);
       color: var(--on-theme);
       border-right: 1px solid var(--on-theme-border);
+      /* Above the top bar (z 10): the sidebar is the elevated surface, its
+         shadow falls on the bar — not the other way round */
+      position: relative;
+      z-index: 15;
+      box-shadow: 2px 0 6px rgba(0, 0, 0, .12);
       transition: width .3s, background-color .3s;
     }
 
-    body.menu-hidden .sidebar { width: 0; border-right: 0; }
+    body.rail .sidebar { width: 50px; }
 
-    /* Scrolls independently so a bottom-pinned account block never scrolls away */
+    /* Scrolls independently so the search field and the bottom-pinned account
+       block never scroll away */
     .sidebar-scroll {
       flex: 1;
       min-height: 0;
@@ -324,27 +353,53 @@
     .sidebar-scroll::-webkit-scrollbar,
     .search-overlay::-webkit-scrollbar { width: 6px; }
     .sidebar-scroll::-webkit-scrollbar-thumb,
-    .search-overlay::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .55); border-radius: 999px; }
+    .search-overlay::-webkit-scrollbar-thumb { background: rgba(127, 127, 127, .4); border-radius: 999px; }
 
     .nav { width: 250px; padding-bottom: 24px; }
+    body.rail .nav { width: 50px; padding-bottom: 8px; }
+
+    /* Rail rows: icon only, centred; children live in the hover flyout */
+    body.rail .nav-btn { justify-content: center; padding: 0; }
+    body.rail .nav-btn .nav-label,
+    body.rail .nav-btn .nav-badge,
+    body.rail .nav-btn .nav-chevron { display: none; }
+    body.rail .nav-children { display: none; }
+    body.rail .nav-btn[data-level="1"] { border-bottom: 0; }
+    /* A section whose page is active keeps the wash on its rail icon */
+    body.rail .nav-btn.is-active-parent { background: var(--on-theme-active); }
 
     /* ---------- App: menu search ---------- */
 
     .nav-search {
-      position: sticky;
-      top: 0;
-      z-index: 2;
+      flex-shrink: 0;
       width: 250px;
       padding: 8px;
       background: var(--theme);
       transition: background-color .3s, box-shadow .2s;
     }
 
-    /* Separates the sticky search field from menu items once they scroll under it */
+    /* Separates the search field from menu items once they scroll under it */
     .nav-search.is-scrolled { box-shadow: 0 6px 12px -6px rgba(0, 0, 0, .35); }
     body.sidebar-white .nav-search.is-scrolled { box-shadow: 0 6px 12px -8px rgba(0, 0, 0, .15); }
 
-    body.search-off .nav-search { display: none; }
+    body.search-off .nav-search,
+    body.rail .nav-search { display: none; }
+
+    /* Rail stand-in for the search field: expands the sidebar and focuses it */
+    .rail-search {
+      display: none;
+      width: 100%;
+      height: 40px;
+      place-items: center;
+      color: var(--on-theme-muted);
+      transition: background-color .15s;
+    }
+
+    .rail-search:hover { background: var(--on-theme-hover); color: var(--on-theme); }
+    .rail-search .material-symbols-rounded { font-size: 18px; }
+    body.rail:not(.search-off) .rail-search { display: grid; }
+    body.sidebar-white .rail-search { color: var(--ink-60); }
+    body.sidebar-white .rail-search:hover { background: var(--fill-4); color: var(--ink-87); }
 
     .nav-search-field {
       display: flex;
@@ -386,22 +441,24 @@
     .nav-search-clear[hidden] { display: none; }
     .nav-search-clear:hover { color: var(--on-theme); background: var(--on-theme-hover); }
     .nav-search-clear .material-symbols-rounded { font-size: 16px; color: inherit; }
-    body.sidebar-white .nav-search-clear { color: #94a3b8; }
-    body.sidebar-white .nav-search-clear:hover { color: #334155; background: #eef2f6; }
+    body.sidebar-white .nav-search-clear { color: var(--ink-60); }
+    body.sidebar-white .nav-search-clear:hover { color: var(--ink-87); background: var(--fill-4); }
 
     .nav-search-field input::placeholder { color: var(--on-theme-muted); }
 
     body.sidebar-white .nav-search { background: #fff; }
-    body.sidebar-white .nav-search-field { border-color: var(--border); background: #f8fafc; color: #334155; }
-    body.sidebar-white .nav-search-field .material-symbols-rounded { color: #94a3b8; }
-    body.sidebar-white .nav-search-field input::placeholder { color: #94a3b8; }
+    body.sidebar-white .nav-search-field { border-color: var(--line-12); background: var(--fill-4); color: var(--ink-87); }
+    body.sidebar-white .nav-search-field .material-symbols-rounded { color: var(--ink-60); }
+    body.sidebar-white .nav-search-field input::placeholder { color: var(--ink-38); }
 
     .search-overlay {
-      position: absolute;
+      /* Fixed so the sidebar's overflow clipping can't cut it off; the sidebar
+         starts at the viewport edge, so these are sidebar coordinates too */
+      position: fixed;
       left: 8px;
-      top: 60px;
+      top: 116px;
       width: 234px;
-      max-height: calc(100% - 80px);
+      max-height: calc(100vh - 132px);
       overflow-y: auto;
       z-index: 20;
       padding: 4px;
@@ -411,8 +468,54 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
     }
 
-    body.menu-hidden .search-overlay,
+    body.rail .search-overlay,
     body.search-off .search-overlay { display: none; }
+
+    /* ---------- App: rail flyout ---------- */
+
+    .nav-flyout {
+      position: fixed;
+      left: 54px;
+      width: 250px;
+      z-index: 30;
+      padding: 4px;
+      border-radius: 8px;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, .06);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+    }
+
+    .nav-flyout[hidden] { display: none; }
+    .nav-flyout.is-label { width: auto; max-width: 240px; padding: 8px 12px; font-size: 13px; color: var(--ink-87); }
+
+    .nav-flyout-title {
+      display: block;
+      padding: 8px 12px 6px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink-87);
+    }
+
+    .flyout-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 13px;
+      color: var(--ink-87);
+    }
+
+    .flyout-item:hover { background: var(--fill-4); }
+    .flyout-item.is-active { background: var(--theme-soft); color: var(--theme-ink); }
+    .flyout-item .material-symbols-rounded { font-size: 18px; color: var(--ink-60); }
+    .flyout-item .nav-icontext { color: var(--ink-60); }
+    .flyout-item.is-active .material-symbols-rounded,
+    .flyout-item.is-active .nav-icontext { color: var(--theme-ink); }
+    body.hide-l2-icons .flyout-item .material-symbols-rounded,
+    body.hide-l2-icons .flyout-item .nav-icontext { display: none; }
 
     .search-result {
       display: flex;
@@ -423,27 +526,27 @@
       border-radius: 6px;
       text-align: left;
       font-size: 13px;
-      color: #1e293b;
+      color: var(--ink-87);
     }
 
-    .search-result:hover,
-    .search-result.is-active { background: #f1f5f9; }
-    .search-result .material-symbols-rounded { font-size: 18px; color: #64748b; }
-    .search-result .nav-icontext { color: #64748b; }
+    .search-result:hover { background: var(--fill-4); }
+    .search-result.is-active { background: var(--fill-5); }
+    .search-result .material-symbols-rounded { font-size: 18px; color: var(--ink-60); }
+    .search-result .nav-icontext { color: var(--ink-60); }
     .search-result-text { min-width: 0; }
     .search-result-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .search-result-context {
       display: block;
       font-size: 12px;
-      color: #94a3b8;
+      color: var(--ink-60);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .search-result mark { background: none; color: var(--theme-ink); font-weight: 700; }
-    .search-empty { padding: 10px; font-size: 13px; color: #94a3b8; }
+    .search-empty { padding: 10px; font-size: 13px; color: var(--ink-60); }
 
     .search-recent-heading {
       display: flex;
@@ -454,7 +557,7 @@
       font-weight: 500;
       letter-spacing: .04em;
       text-transform: uppercase;
-      color: #94a3b8;
+      color: var(--ink-60);
     }
 
     .search-recent-clear {
@@ -462,12 +565,12 @@
       font-weight: 500;
       text-transform: none;
       letter-spacing: 0;
-      color: #64748b;
+      color: var(--ink-60);
       padding: 2px 4px;
     }
 
-    .search-recent-clear:hover { color: #1e293b; }
-    .search-recent-result .material-symbols-rounded { color: #94a3b8; }
+    .search-recent-clear:hover { color: var(--ink-87); }
+    .search-recent-result .material-symbols-rounded { color: var(--ink-38); }
 
     .nav-btn {
       display: flex;
@@ -478,8 +581,52 @@
       padding: 0 16px;
       font-size: 14px;
       text-align: left;
+      position: relative;   /* anchors the you-are-here stroke */
       transition: background-color .15s;
     }
+
+    /* You-are-here pointer: a 4px left stroke on the deepest visible element
+       that is (or contains) the current page — exactly one per view. It sits
+       on the active row when visible, travels up to the section header when
+       that section is collapsed, and marks the one rail row. */
+    .nav-btn.is-active::before,
+    .nav-btn.nav-group.is-active-parent.is-closed::before,
+    body.rail .nav-btn.is-active-parent::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: var(--on-theme);
+    }
+
+    body.sidebar-white .nav-btn.is-active::before,
+    body.sidebar-white .nav-btn.nav-group.is-active-parent.is-closed::before,
+    body.sidebar-white.rail .nav-btn.is-active-parent::before { background: var(--theme-ink); }
+
+    /* Strong selection variant: the active row fills with the primary and the
+       stroke is reserved for containment (collapsed section, rail section
+       holding an L2 page — stroke only, no wash). On dark surfaces a primary
+       fill would vanish into the chrome, so it inverts: white fill, primary
+       text — the contrast tokens handle any theme. */
+    body.strong-select .nav-btn.is-active { background: var(--contrast-bg); color: var(--contrast-fg); }
+    body.strong-select .nav-btn.is-active .nav-icon,
+    body.strong-select .nav-btn.is-active .nav-icontext { color: var(--contrast-fg); }
+    body.strong-select .nav-btn.is-active .nav-badge { background: var(--contrast-fg); color: var(--contrast-bg); }
+
+    body.strong-select.sidebar-white .nav-btn.is-active { background: var(--theme); color: var(--on-theme); }
+    body.strong-select.sidebar-white .nav-btn.is-active .nav-icon,
+    body.strong-select.sidebar-white .nav-btn.is-active .nav-icontext { color: var(--on-theme); }
+    body.strong-select.sidebar-white .nav-btn.is-active .nav-badge { background: var(--on-theme); color: var(--theme); }
+
+    /* Filled row needs no pointer; containment keeps the stroke, loses the wash */
+    body.strong-select .nav-btn.is-active::before { content: none; }
+    body.strong-select.rail .nav-btn.is-active-parent { background: transparent; }
+
+    body.strong-select .flyout-item.is-active { background: var(--theme); color: var(--on-theme); }
+    body.strong-select .flyout-item.is-active .material-symbols-rounded,
+    body.strong-select .flyout-item.is-active .nav-icontext { color: var(--on-theme); }
 
     .nav-btn:hover { background: var(--on-theme-hover); }
     .nav-btn.is-active { background: var(--on-theme-active); }
@@ -517,37 +664,6 @@
       letter-spacing: .03125em;
     }
 
-    /* Sections as headings: the group row becomes a compact all-caps
-       heading instead of a menu-item lookalike. Whitespace does the
-       grouping — no bundle border, no hover fill; hover feedback is a
-       type-and-chevron colour shift instead */
-    /* Symmetric space around a section keeps items after it — expanded or
-       collapsed — from reading as its children */
-    body.demote-sections .nav-section { margin: 8px 0; }
-    body.demote-sections .nav-children,
-    body.demote-sections .nav-btn[data-level="1"] { border-bottom: 0; }
-
-    body.demote-sections .nav-btn.nav-group {
-      height: 32px;
-      font-size: 11px;
-      font-weight: 500;
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      color: var(--on-theme-muted);
-      transition: color .15s;
-    }
-
-    body.demote-sections .nav-btn.nav-group:hover {
-      background: transparent;
-      color: var(--on-theme);
-    }
-
-    body.demote-sections .nav-btn.nav-group .nav-icon,
-    body.demote-sections .nav-btn.nav-group .nav-icontext { display: none; }
-    body.demote-sections .nav-btn.nav-group .nav-chevron { font-size: 18px; }
-    body.sidebar-white.demote-sections .nav-btn.nav-group { color: #64748b; }
-    body.sidebar-white.demote-sections .nav-btn.nav-group:hover { color: #334155; }
-
     /* Level-1 rows keep separators; a group and its children read as one
        bundle, closed by the line on .nav-children (content-box keeps the
        animated max-height exact — the border sits outside it) */
@@ -566,21 +682,23 @@
     /* 42px = level-1 padding + icon + gap, so level-2 text lines up with section labels */
     body.hide-l2-icons .nav-btn[data-level="2"] { padding-left: 42px; }
 
-    /* Under a heading the indent loses its meaning — items sit flush at the
-       level-1 position (must follow the 42px rule above to win when combined) */
-    body.demote-sections .nav-btn[data-level="2"] { padding-left: 16px; }
-    body.demote-sections .nav-btn[data-level="3"] { padding-left: 32px; }
-
     /* White sidebar */
-    body.sidebar-white .sidebar { background: #fff; color: #334155; border-right-color: var(--border); }
+    body.sidebar-white .sidebar { background: #fff; color: var(--ink-76); border-right-color: var(--line-12); }
     body.sidebar-white .nav-btn[data-level="1"],
-    body.sidebar-white .nav-children { border-bottom-color: #f1f5f9; }
-    body.sidebar-white .nav-btn:hover { background: #f1f5f9; }
+    body.sidebar-white .nav-children { border-bottom-color: var(--line-8); }
+    body.sidebar-white .nav-btn:hover { background: var(--fill-4); }
     body.sidebar-white .nav-btn.is-active { background: var(--theme-soft); color: var(--theme-ink); }
+    /* Icon hierarchy on white: L1 near-black, L2 dark grey — same ramp the
+       flyouts use, so menu, rail and popovers read as one system */
     body.sidebar-white .nav-icon,
-    body.sidebar-white .nav-icontext { color: #64748b; }
+    body.sidebar-white .nav-icontext { color: var(--ink-60); }
+    body.sidebar-white .nav-btn[data-level="1"] .nav-icon,
+    body.sidebar-white .nav-btn[data-level="1"] .nav-icontext { color: var(--ink-87); }
     body.sidebar-white .nav-btn.is-active .nav-icon { color: var(--theme-ink); }
     body.sidebar-white .nav-badge { background: var(--theme-soft); color: var(--theme-ink); }
+    /* .user-role reads --on-theme-muted (white-alpha on a dark theme) — invisible
+       on a white sidebar without this override */
+    body.sidebar-white .user-role { color: var(--ink-60); }
 
     /* ---------- App: content ---------- */
 
@@ -597,7 +715,7 @@
       gap: 4px;
       padding: 0 24px;
       background: #fff;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid var(--line-12);
     }
 
     .content-tabs[hidden] { display: none; }
@@ -606,18 +724,18 @@
       padding: 14px 8px;
       border-bottom: 2px solid transparent;
       font-size: 14px;
-      color: var(--text-soft);
+      color: var(--ink-60);
       white-space: nowrap;
     }
 
-    .content-tab:hover { color: var(--text); }
+    .content-tab:hover { color: var(--ink-87); }
     .content-tab.is-active { color: var(--theme-ink); border-bottom-color: var(--theme-ink); }
 
     .content-body {
       flex: 1;
       display: grid;
       place-items: center;
-      color: #94a3b8;
+      color: var(--ink-38);
       font-size: 14px;
     }
 
@@ -686,18 +804,6 @@
       color: var(--text);
     }
 
-    .select {
-      width: 100%;
-      height: 32px;
-      padding: 0 8px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: #fff;
-      font: inherit;
-      font-size: 13px;
-      color: #334155;
-    }
-
     .text-input {
       width: 100%;
       height: 32px;
@@ -755,56 +861,64 @@
 
     .check input { width: 16px; height: 16px; margin: 0; accent-color: #334155; cursor: pointer; }
     .check:has(input:disabled) { color: var(--text-soft); cursor: default; }
+    /* Dependent option, indented under its parent radio; only rendered while
+       that radio is selected */
+    .check.indent { margin-left: 24px; margin-top: 8px; }
+    .check[hidden] { display: none; }
   </style>
 </head>
 
 <body>
   <div class="app">
-    <header class="topbar">
-      <div class="topbar-group">
-        <div class="topbar-lead">
-          <button type="button" class="round-btn" id="menuToggle" aria-label="Toggle sidebar">
-            <span class="material-symbols-rounded">menu</span>
-          </button>
-          <div class="brand">
-            <img src="https://static.eu.thingsboard.cloud/assets/logo_title_white_cloud.svg" alt="ThingsBoard" />
-          </div>
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <div class="brand">
+          <img src="https://static.eu.thingsboard.cloud/assets/logo_title_white_cloud.svg" alt="ThingsBoard" />
         </div>
-        <h1 class="page-title" id="pageTitle">Home</h1>
-      </div>
-
-      <div class="topbar-group">
-        <button type="button" class="round-btn notif" aria-label="Notifications">
-          <span class="material-symbols-rounded">notifications</span>
-          <span class="notif-count">4</span>
+        <button type="button" class="round-btn" id="menuToggle" aria-label="Toggle sidebar">
+          <span class="material-symbols-rounded">menu_open</span>
         </button>
-        <div id="accountTopbar"></div>
       </div>
-    </header>
+      <div class="nav-search">
+        <label class="nav-search-field">
+          <span class="material-symbols-rounded">search</span>
+          <input type="text" id="menuSearch" placeholder="Search menu…" autocomplete="off" />
+          <button type="button" class="nav-search-clear" id="searchClear" title="Clear search" aria-label="Clear search" hidden>
+            <span class="material-symbols-rounded">close</span>
+          </button>
+        </label>
+      </div>
+      <button type="button" class="rail-search" id="railSearch" title="Search menu" aria-label="Search menu">
+        <span class="material-symbols-rounded">search</span>
+      </button>
+      <div class="sidebar-scroll">
+        <nav class="nav" id="nav"></nav>
+      </div>
+      <div class="sidebar-account" id="accountSidebar"></div>
+    </aside>
 
-    <div class="app-body">
-      <aside class="sidebar">
-        <div class="sidebar-scroll">
-          <div class="nav-search">
-            <label class="nav-search-field">
-              <span class="material-symbols-rounded">search</span>
-              <input type="text" id="menuSearch" placeholder="Search menu…" autocomplete="off" />
-              <button type="button" class="nav-search-clear" id="searchClear" title="Clear search" aria-label="Clear search" hidden>
-                <span class="material-symbols-rounded">close</span>
-              </button>
-            </label>
-          </div>
-          <nav class="nav" id="nav"></nav>
+    <div class="app-main">
+      <header class="topbar">
+        <h1 class="page-title" id="pageTitle">Home</h1>
+        <div class="topbar-group">
+          <button type="button" class="round-btn notif" aria-label="Notifications">
+            <span class="material-symbols-rounded">notifications</span>
+            <span class="notif-count">4</span>
+          </button>
         </div>
-        <div class="sidebar-account" id="accountSidebar" hidden></div>
-      </aside>
-      <div class="search-overlay" id="searchOverlay" hidden></div>
-      <main class="content">
-        <div class="content-tabs" id="contentTabs" hidden></div>
-        <div class="content-body" id="contentBody">Content area</div>
-      </main>
+      </header>
+
+      <div class="app-body">
+        <main class="content">
+          <div class="content-tabs" id="contentTabs" hidden></div>
+          <div class="content-body" id="contentBody">Content area</div>
+        </main>
+      </div>
     </div>
   </div>
+
+  <div class="search-overlay" id="searchOverlay" hidden></div>
+  <div class="nav-flyout" id="navFlyout" hidden></div>
 
   <aside class="controls">
     <div class="controls-head">
@@ -815,27 +929,19 @@
     </div>
 
     <section>
-      <span class="control-label">Top bar</span>
-      <label class="check">
-        <input type="checkbox" id="collapsible" />
-        Collapsible sidebar (burger)
-      </label>
-      <label class="check">
-        <input type="checkbox" id="hideLogo" checked />
-        Hide logo when menu is hidden
-      </label>
-    </section>
-
-    <section>
       <span class="control-label">Menu</span>
-      <select class="select" id="menuVersion"></select>
       <div class="btn-row">
         <button type="button" class="mini-btn" id="expandAll">Expand all</button>
         <button type="button" class="mini-btn" id="collapseAll">Collapse all</button>
       </div>
+      <span class="sub-label">Selection style</span>
       <label class="check">
-        <input type="checkbox" id="sectionHeadings" />
-        Sections as headings
+        <input type="radio" name="selectStyle" value="soft" checked />
+        Soft wash + stroke
+      </label>
+      <label class="check">
+        <input type="radio" name="selectStyle" value="strong" />
+        Primary fill
       </label>
       <label class="check">
         <input type="checkbox" id="hideL2Icons" />
@@ -856,23 +962,22 @@
     </section>
 
     <section>
-      <span class="control-label">Theme<span class="control-label-value" id="themeName">Dark green</span></span>
-      <span class="sub-label">Default</span>
-      <div class="swatches" id="defaultSwatches"></div>
-      <span class="sub-label">White label</span>
-      <div class="swatches" id="swatches"></div>
-    </section>
-
-    <section>
-      <span class="control-label">Appearance</span>
+      <span class="control-label">White labeling<span class="control-label-value" id="themeName">Default</span></span>
+      <span class="sub-label">Sidebar &amp; top bar</span>
       <label class="check">
-        <input type="checkbox" id="sidebarWhite" />
+        <input type="radio" name="chromeMode" value="white" checked />
+        White
+      </label>
+      <label class="check">
+        <input type="radio" name="chromeMode" value="primary" />
+        Primary colour
+      </label>
+      <label class="check indent" hidden>
+        <input type="checkbox" id="whiteSidebar" />
         White sidebar
       </label>
-      <label class="check">
-        <input type="checkbox" id="classicIcons" checked />
-        Classic Material Icons
-      </label>
+      <span class="sub-label">Primary palette</span>
+      <div class="swatches" id="swatches"></div>
     </section>
 
     <section>
@@ -883,22 +988,9 @@
       <input type="text" class="text-input" id="accountLastName" value="Doe" autocomplete="off" />
       <span class="sub-label">Email</span>
       <input type="text" class="text-input" id="accountEmail" value="john.doe@thingsboard.io" placeholder="Leave empty for default" autocomplete="off" />
-      <span class="sub-label">Placement</span>
-      <label class="check">
-        <input type="radio" name="accountPlacement" value="topbar" checked />
-        Top bar
-      </label>
-      <label class="check">
-        <input type="radio" name="accountPlacement" value="sidebar" />
-        Sidebar (bottom)
-      </label>
       <label class="check">
         <input type="checkbox" id="showRoleToggle" checked />
         Show role
-      </label>
-      <label class="check">
-        <input type="checkbox" id="accountCompactToggle" />
-        Compact (avatar only)
       </label>
     </section>
 
@@ -909,10 +1001,8 @@
   </button>
 
   <script>
-    const defaultThemes = [
-      { name: "Dark green", value: "#00695c" },
-      { name: "White", value: "#ffffff" }
-    ];
+    /* "Default" by name — the colour behind it may change without renaming */
+    const defaultTheme = { name: "Default", value: "#00695c" };
 
     const palette = [
       { name: "Red", value: "#f44336" },
@@ -936,183 +1026,16 @@
       { name: "Blue Grey", value: "#607d8b" }
     ];
 
-    /* "Before (Cloud, Free)" — the current nav, now detailed to L2/L3 per the
-       reference mind map. "All"/"Groups" recur under several nodes; the full
-       path (not the label) is what identifies each. */
-    /* Sidebar shows `children` (max 2 levels here). `context` holds the deeper
-       sub-pages (L3 tabs etc.) — never rendered in the sidebar, only indexed
-       for search. Matches the real "Current" nav: flat top-level with a few
-       2-level groups (Entities, Profiles, Integrations, Edge, Advanced,
-       Resources, Security). */
-    const currentMenu = [
-      { label: "Home", icon: "home" },
-      { label: "Alarms", icon: "warning", context: [
-        { label: "Alarm list", icon: "list_alt" },
-        { label: "Alarm rules", icon: "rule" }
-      ] },
-      { label: "Dashboards", icon: "dashboard", context: [
-        { label: "All", icon: "list" },
-        { label: "Groups", icon: "folder_shared" }
-      ] },
-      { label: "Reporting", icon: "analytics", context: [
-        { label: "Templates", icon: "description" },
-        { label: "Scheduling", icon: "schedule" },
-        { label: "Reports", icon: "summarize" }
-      ] },
-      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW" },
-      { label: "IoT Hub", icon: "hub", badge: "NEW", context: [
-        { label: "Installed Items", icon: "inventory_2" },
-        { label: "Device Library", icon: "devices_other" },
-        { label: "Solution Templates", icon: "dashboard_customize" },
-        { label: "Widgets", icon: "widgets" },
-        { label: "Calculated Fields", icon: "functions" },
-        { label: "Alarm Rules", icon: "rule" },
-        { label: "Rule Chains", icon: "account_tree" }
-      ] },
-      {
-        label: "Entities",
-        icon: "category",
-        children: [
-          { label: "Devices", icon: "important_devices", context: [
-            { label: "All", icon: "list" },
-            { label: "Groups", icon: "folder_shared" }
-          ] },
-          { label: "Assets", icon: "domain", context: [
-            { label: "All", icon: "list" },
-            { label: "Groups", icon: "folder_shared" }
-          ] },
-          { label: "Entity views", icon: "view_quilt", context: [
-            { label: "All", icon: "list" },
-            { label: "Groups", icon: "folder_shared" }
-          ] },
-          { label: "Gateways", icon: "lan" },
-          { label: "Emulators", icon: "settings_remote", context: [
-            { label: "Emulator Catalog", icon: "menu_book" },
-            { label: "Emulators", icon: "settings_remote" }
-          ] }
-        ]
-      },
-      {
-        label: "Profiles",
-        icon: "badge",
-        children: [
-          { label: "Device profiles", iconText: "D" },
-          { label: "Asset profiles", iconText: "A" }
-        ]
-      },
-      { label: "Customers", icon: "groups", context: [
-        { label: "All", icon: "list" },
-        { label: "Groups", icon: "folder_shared" },
-        { label: "Hierarchy", icon: "account_tree" }
-      ] },
-      { label: "Users", icon: "account_circle", context: [
-        { label: "All", icon: "list" },
-        { label: "Groups", icon: "folder_shared" }
-      ] },
-      {
-        label: "Integrations center",
-        icon: "integration_instructions",
-        children: [
-          { label: "Integrations", icon: "input" },
-          { label: "Data converters", icon: "transform" }
-        ]
-      },
-      { label: "Calculated fields", icon: "functions" },
-      { label: "Rule chains", icon: "account_tree" },
-      {
-        label: "Edge management",
-        icon: "settings_input_antenna",
-        children: [
-          { label: "Instances", icon: "router", context: [
-            { label: "All", icon: "list" },
-            { label: "Groups", icon: "folder_shared" }
-          ] },
-          { label: "Rule chain templates", icon: "account_tree" },
-          { label: "Integration templates", icon: "input" },
-          { label: "Converter templates", icon: "transform" }
-        ]
-      },
-      { label: "Trendz analytics", icon: "stacked_line_chart" },
-      {
-        label: "Advanced features",
-        icon: "construction",
-        children: [
-          { label: "OTA updates", icon: "memory" },
-          { label: "Version control", icon: "history" },
-          { label: "Scheduler", icon: "schedule" },
-          { label: "Task manager", icon: "fact_check" }
-        ]
-      },
-      {
-        label: "Resources",
-        icon: "folder",
-        children: [
-          { label: "Widgets library", icon: "widgets", context: [
-            { label: "Widgets", icon: "widgets" },
-            { label: "Widget bundles", icon: "view_module" }
-          ] },
-          { label: "Image gallery", icon: "photo_library" },
-          { label: "SCADA symbols", icon: "view_in_ar" },
-          { label: "JavaScript library", iconText: "JS" },
-          { label: "Resources library", icon: "apps" }
-        ]
-      },
-      { label: "Notification center", icon: "speaker_notes", context: [
-        { label: "Inbox", icon: "inbox" },
-        { label: "Sent", icon: "send" },
-        { label: "Recipients", icon: "groups" },
-        { label: "Templates", icon: "description" },
-        { label: "Rules", icon: "rule" }
-      ] },
-      { label: "Mobile center", icon: "smartphone", context: [
-        { label: "Bundles", icon: "inventory_2" },
-        { label: "Applications", icon: "apps" },
-        { label: "QR code widget", icon: "qr_code" }
-      ] },
-      { label: "API usage", icon: "analytics" },
-      { label: "White labeling", icon: "format_paint", context: [
-        { label: "General", icon: "tune" },
-        { label: "Login", icon: "login" },
-        { label: "Mail templates", icon: "mail" },
-        { label: "Custom translation", icon: "translate" },
-        { label: "Custom menu", icon: "menu" }
-      ] },
-      { label: "Settings", icon: "settings", context: [
-        { label: "Home", icon: "home" },
-        { label: "Mail server", icon: "mail" },
-        { label: "Notifications", icon: "notifications" },
-        { label: "Repository", icon: "folder_open" },
-        { label: "Auto-commit", icon: "bolt" },
-        { label: "AI models", icon: "smart_toy" }
-      ] },
-      {
-        label: "Security",
-        icon: "shield",
-        children: [
-          { label: "Two-factor authentication", iconText: "2FA" },
-          { label: "Roles", icon: "shield" },
-          { label: "Secrets storage", icon: "key" },
-          { label: "Self registration", icon: "group_add" },
-          { label: "Audit logs", icon: "track_changes" },
-          { label: "OAuth 2.0", icon: "security", context: [
-            { label: "Domains", icon: "language" },
-            { label: "OAuth 2.0 Clients", icon: "apps" }
-          ] }
-        ]
-      },
-      { label: "Plan and billing", icon: "credit_card", context: [
-        { label: "Subscription", icon: "card_membership" },
-        { label: "Audit logs", icon: "track_changes" }
-      ] }
-    ];
-
-    /* Same rules as currentMenu: `children` render in the sidebar (2 levels),
-       `context` is search-only depth. Grouped structure from the RC v43 nav. */
-    const rc43Menu = [
+    /* The RC v43 tree as implemented on the QA instance (icons taken from it,
+       mapped to Google Material ligatures; mdi-only glyphs get the closest
+       match). `children` render in the sidebar (2 levels); `context` holds the
+       deeper sub-pages (L3 tabs) — indexed for search and shown as content
+       tabs, never in the sidebar. */
+    const menu = [
       { label: "Home", icon: "home" },
       { label: "IoT Hub", icon: "hub", badge: "NEW", context: [
         { label: "Installed Items", icon: "inventory_2" },
-        { label: "Devices", icon: "important_devices" },
+        { label: "Devices", icon: "devices_other" },
         { label: "Solution Templates", icon: "dashboard_customize" },
         { label: "Widgets", icon: "widgets" },
         { label: "Calculated Fields", icon: "functions" },
@@ -1126,15 +1049,15 @@
         label: "Monitor",
         icon: "dashboard",
         children: [
-          { label: "Alarms", icon: "warning", context: [
-            { label: "Alarm list", icon: "list_alt" },
-            { label: "Alarm rules", icon: "rule" }
-          ] },
           { label: "Dashboards", icon: "dashboard", context: [
             { label: "All", icon: "list" },
             { label: "Groups", icon: "folder_shared" }
           ] },
-          { label: "Notifications", icon: "speaker_notes", context: [
+          { label: "Alarms", icon: "warning", context: [
+            { label: "Alarm list", icon: "list_alt" },
+            { label: "Alarm rules", icon: "rule" }
+          ] },
+          { label: "Notifications", icon: "mark_chat_unread", context: [
             { label: "Inbox", icon: "inbox" },
             { label: "Sent", icon: "send" },
             { label: "Recipients", icon: "groups" },
@@ -1152,7 +1075,7 @@
         label: "Devices & assets",
         icon: "category",
         children: [
-          { label: "Devices", icon: "important_devices", context: [
+          { label: "Devices", icon: "devices_other", context: [
             { label: "All", icon: "list" },
             { label: "Groups", icon: "folder_shared" }
           ] },
@@ -1174,7 +1097,7 @@
         label: "Customers & users",
         icon: "groups",
         children: [
-          { label: "Customers", icon: "groups", context: [
+          { label: "Customers", icon: "supervisor_account", context: [
             { label: "All", icon: "list" },
             { label: "Groups", icon: "folder_shared" },
             { label: "Hierarchy", icon: "account_tree" }
@@ -1183,7 +1106,7 @@
             { label: "All", icon: "list" },
             { label: "Groups", icon: "folder_shared" }
           ] },
-          { label: "Roles", icon: "shield" }
+          { label: "Roles", icon: "security" }
         ]
       },
       {
@@ -1196,10 +1119,10 @@
       },
       {
         label: "Data processing",
-        icon: "account_tree",
+        icon: "settings_ethernet",
         children: [
           { label: "Calculated fields", icon: "functions" },
-          { label: "Rule chains", icon: "account_tree" }
+          { label: "Rule chains", icon: "settings_ethernet" }
         ]
       },
       { label: "White labeling", icon: "format_paint", context: [
@@ -1217,7 +1140,7 @@
             { label: "Widgets", icon: "widgets" },
             { label: "Widget bundles", icon: "view_module" }
           ] },
-          { label: "Images", icon: "photo_library" },
+          { label: "Images", icon: "filter" },
           { label: "SCADA symbols", icon: "view_in_ar" },
           { label: "Scripts", iconText: "JS" },
           { label: "Files", icon: "apps" }
@@ -1225,10 +1148,10 @@
       },
       {
         label: "Security",
-        icon: "shield",
+        icon: "security",
         children: [
           { label: "Two-factor authentication", iconText: "2FA" },
-          { label: "OAuth 2.0", icon: "security", context: [
+          { label: "OAuth 2.0", icon: "admin_panel_settings", context: [
             { label: "Domains", icon: "language" },
             { label: "OAuth 2.0 Clients", icon: "apps" }
           ] },
@@ -1239,10 +1162,12 @@
       },
       {
         label: "Platform",
-        icon: "settings",
+        /* QA uses miscellaneous_services (classic-only); settings_suggest is the
+           closest glyph that exists in both icon sets */
+        icon: "settings_suggest",
         children: [
           { label: "Version control", icon: "history" },
-          { label: "Task manager", icon: "fact_check" },
+          { label: "Task manager", icon: "pending_actions" },
           { label: "Scheduler", icon: "schedule" },
           { label: "Settings", icon: "settings", context: [
             { label: "Home", icon: "home" },
@@ -1252,7 +1177,7 @@
             { label: "Auto-commit", icon: "bolt" },
             { label: "AI models", icon: "smart_toy" }
           ] },
-          { label: "API usage", icon: "analytics" }
+          { label: "API usage", icon: "insert_chart_outlined" }
         ]
       },
       {
@@ -1263,7 +1188,7 @@
             { label: "All", icon: "list" },
             { label: "Groups", icon: "folder_shared" }
           ] },
-          { label: "Rule chain templates", icon: "account_tree" },
+          { label: "Rule chain templates", icon: "settings_ethernet" },
           { label: "Integration templates", icon: "input" },
           { label: "Converter templates", icon: "transform" }
         ]
@@ -1276,23 +1201,12 @@
       ] }
     ];
 
-    /* New menu variants: add an entry here and it appears in the selector. */
-    const menuVersions = [
-      { id: "current", label: "Current", items: currentMenu },
-      { id: "rc-v43", label: "RC v43", items: rc43Menu }
-    ];
-
     const state = {
-      menu: "current",
-      collapsible: false,
       sidebarOpen: true,
-      hideLogo: true,
       hideL2: false,
       activePage: "Home",
       activeTab: null,
       showRole: true,
-      accountPlacement: "topbar",
-      accountCompact: false,
       recentSearchesOn: true,
       recentSearches: []
     };
@@ -1363,6 +1277,7 @@
         wrap.appendChild(box);
 
         btn.addEventListener("click", () => {
+          if (!state.sidebarOpen) return;   // rail: hover flyout handles sections
           const isOpen = box.style.maxHeight !== "0px";
           setGroupState(box, !isOpen);
           const parentBox = wrap.parentElement.closest(".nav-children");
@@ -1373,8 +1288,76 @@
         btn.addEventListener("click", () => setActivePage(item.label, btn.dataset.page));
       }
 
+      /* Rail hover: sections open a flyout with their children; leaves show a
+         label chip — mirrors the reference behaviour */
+      if (level === 1) {
+        btn.addEventListener("mouseenter", () => {
+          if (!state.sidebarOpen) openFlyout(btn, item, fullPath);
+        });
+        btn.addEventListener("mouseleave", scheduleCloseFlyout);
+      }
+
       return wrap;
     }
+
+    /* ----- Rail flyout ----- */
+
+    const navFlyout = document.getElementById("navFlyout");
+    let flyoutTimer = null;
+
+    function openFlyout(btn, item, fullPath) {
+      clearTimeout(flyoutTimer);
+      navFlyout.textContent = "";
+      navFlyout.classList.toggle("is-label", !item.children);
+
+      if (item.children) {
+        const title = el("span", "nav-flyout-title");
+        title.textContent = item.label;
+        navFlyout.appendChild(title);
+
+        item.children.forEach((child) => {
+          const row = el("button", "flyout-item");
+          row.type = "button";
+          if (child.iconText) {
+            const tile = el("span", "nav-icontext");
+            tile.textContent = child.iconText;
+            row.appendChild(tile);
+          } else if (child.icon) {
+            const icon = el("span", "material-symbols-rounded");
+            icon.textContent = child.icon;
+            row.appendChild(icon);
+          }
+          const childPath = [...fullPath, child.label].join(" > ");
+          row.append(child.label);
+          row.classList.toggle("is-active", state.activePage === childPath);
+          row.addEventListener("click", () => {
+            setActivePage(child.label, childPath);
+            closeFlyout();
+          });
+          navFlyout.appendChild(row);
+        });
+      } else {
+        navFlyout.append(item.label);
+      }
+
+      navFlyout.hidden = false;
+      /* Top-aligned with the hovered row, clamped to the viewport */
+      const top = btn.getBoundingClientRect().top;
+      navFlyout.style.top = Math.max(8, Math.min(top, window.innerHeight - navFlyout.offsetHeight - 8)) + "px";
+    }
+
+    function scheduleCloseFlyout() {
+      clearTimeout(flyoutTimer);
+      flyoutTimer = setTimeout(closeFlyout, 140);
+    }
+
+    function closeFlyout() {
+      clearTimeout(flyoutTimer);
+      navFlyout.hidden = true;
+    }
+
+    navFlyout.addEventListener("mouseenter", () => clearTimeout(flyoutTimer));
+    navFlyout.addEventListener("mouseleave", scheduleCloseFlyout);
 
     /* Sums each row's fixed 40px height plus any nested (open) sub-groups,
        recursively. Deliberately not scrollHeight: .nav-children animates
@@ -1399,8 +1382,12 @@
 
       if (open) childBoxes.forEach((childBox) => setGroupState(childBox, true));
       box.style.maxHeight = open ? contentHeight(box) + "px" : "0px";
-      const chevron = box.previousElementSibling && box.previousElementSibling.querySelector(".nav-chevron");
-      if (chevron) chevron.textContent = open ? "keyboard_arrow_up" : "keyboard_arrow_down";
+      const head = box.previousElementSibling;
+      if (head) {
+        head.classList.toggle("is-closed", !open);   // drives the ink trail
+        const chevron = head.querySelector(".nav-chevron");
+        if (chevron) chevron.textContent = open ? "keyboard_arrow_up" : "keyboard_arrow_down";
+      }
       if (!open) childBoxes.forEach((childBox) => setGroupState(childBox, false));
     }
 
@@ -1409,9 +1396,13 @@
     function openAncestorChain(box) {
       let node = box;
       while (node) {
-        if (node.style.maxHeight === "0px") {
-          const chevron = node.previousElementSibling && node.previousElementSibling.querySelector(".nav-chevron");
-          if (chevron) chevron.textContent = "keyboard_arrow_up";
+        const head = node.previousElementSibling;
+        if (head) {
+          head.classList.remove("is-closed");
+          if (node.style.maxHeight === "0px") {
+            const chevron = head.querySelector(".nav-chevron");
+            if (chevron) chevron.textContent = "keyboard_arrow_up";
+          }
         }
         node.style.maxHeight = contentHeight(node) + "px";
         node = node.parentElement.closest(".nav-children");
@@ -1420,25 +1411,11 @@
 
     function buildNav() {
       nav.textContent = "";
-      const version = menuVersions.find((v) => v.id === state.menu);
-      version.items.forEach((item) => nav.appendChild(navItem(item, 1, [])));
+      menu.forEach((item) => nav.appendChild(navItem(item, 1, [])));
       setAllGroups(true);
       highlightActive();
-      updateL2Control();
       renderContent();
       searchOverlay.hidden = true;
-    }
-
-    /* A tree with no level-2 icons in its data hides them by definition:
-       tick and disable the checkbox so the control can't just shift margins */
-    function updateL2Control() {
-      const version = menuVersions.find((v) => v.id === state.menu);
-      const hasIcons = version.items.some((item) =>
-        (item.children || []).some((child) => child.icon || child.iconText));
-      const box = document.getElementById("hideL2Icons");
-      box.disabled = !hasIcons;
-      box.checked = hasIcons ? state.hideL2 : true;
-      body.classList.toggle("hide-l2-icons", box.checked);
     }
 
     function setActivePage(label, path) {
@@ -1456,7 +1433,7 @@
        picking an L3 result in search. */
     function nodeAtPath(pathStr) {
       const parts = pathStr.split(" > ");
-      let list = menuVersions.find((v) => v.id === state.menu).items;
+      let list = menu;
       let node = null;
       for (const part of parts) {
         node = (list || []).find((i) => i.label === part);
@@ -1501,6 +1478,11 @@
       nav.querySelectorAll("[data-page]").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.page === state.activePage);
       });
+      /* In the rail only section icons show — wash the one holding the page */
+      nav.querySelectorAll(".nav-btn.nav-group").forEach((btn) => {
+        btn.classList.toggle("is-active-parent",
+          state.activePage.startsWith(btn.dataset.path + " > "));
+      });
     }
 
     /* ----- Account ----- */
@@ -1524,9 +1506,9 @@
       return (localInitial + domainInitial).toUpperCase() || "?";
     }
 
-    /* Builds one instance of the account block; topbar and sidebar each get
-       their own so the dropdown can open in the right direction for each. */
-    function buildAccountBlock(placement) {
+    /* The account lives at the sidebar bottom: initials avatar + name + role
+       expanded, avatar only in the rail (CSS hides the text there). */
+    function buildAccountBlock() {
       const wrap = el("div", "account-block");
 
       const btn = el("button", "user account-btn");
@@ -1536,23 +1518,18 @@
       avatar.textContent = userInitials(currentUser);
       btn.appendChild(avatar);
 
-      /* Compact (avatar only) applies to the top bar; in the sidebar the row is
-         wide and an avatar alone looks stranded, so it always shows the name. */
-      const compact = state.accountCompact && placement === "topbar";
-      if (!compact) {
-        const info = el("div");
-        const name = el("div", "user-name");
-        name.textContent = userDisplayName(currentUser);
-        info.appendChild(name);
-        if (state.showRole) {
-          const role = el("div", "user-role");
-          role.textContent = currentUser.role;
-          info.appendChild(role);
-        }
-        btn.appendChild(info);
+      const info = el("div", "tb-user-info");
+      const name = el("div", "user-name");
+      name.textContent = userDisplayName(currentUser);
+      info.appendChild(name);
+      if (state.showRole) {
+        const role = el("div", "user-role");
+        role.textContent = currentUser.role;
+        info.appendChild(role);
       }
+      btn.appendChild(info);
 
-      const menu = el("div", placement === "sidebar" ? "account-menu account-menu-up" : "account-menu account-menu-down");
+      const menu = el("div", "account-menu account-menu-up");
       menu.hidden = true;
 
       const emailLabel = el("div", "account-menu-email");
@@ -1588,20 +1565,9 @@
     }
 
     function renderAccounts() {
-      /* Compact is a top-bar-only option — disable it while the profile sits in
-         the sidebar so the control can't claim to do something it won't. */
-      document.getElementById("accountCompactToggle").disabled = state.accountPlacement === "sidebar";
-
-      const topbarSlot = document.getElementById("accountTopbar");
-      const sidebarSlot = document.getElementById("accountSidebar");
-
-      /* Mutually exclusive: the profile lives in exactly one place at a time. */
-      topbarSlot.textContent = "";
-      if (state.accountPlacement === "topbar") topbarSlot.appendChild(buildAccountBlock("topbar"));
-
-      sidebarSlot.textContent = "";
-      sidebarSlot.hidden = state.accountPlacement !== "sidebar";
-      if (state.accountPlacement === "sidebar") sidebarSlot.appendChild(buildAccountBlock("sidebar"));
+      const slot = document.getElementById("accountSidebar");
+      slot.textContent = "";
+      slot.appendChild(buildAccountBlock());
     }
 
     document.addEventListener("click", () => {
@@ -1673,24 +1639,9 @@
       return btn;
     }
 
-    const defaultsBox = document.getElementById("defaultSwatches");
-    defaultThemes.forEach((theme) => defaultsBox.appendChild(makeSwatch(theme)));
-    palette.forEach((theme) => swatchesBox.appendChild(makeSwatch(theme)));
+    [defaultTheme, ...palette].forEach((theme) => swatchesBox.appendChild(makeSwatch(theme)));
 
     /* ----- Controls ----- */
-
-    const menuSelect = document.getElementById("menuVersion");
-    menuVersions.forEach((version) => {
-      const option = document.createElement("option");
-      option.value = version.id;
-      option.textContent = version.label;
-      menuSelect.appendChild(option);
-    });
-
-    menuSelect.addEventListener("change", () => {
-      state.menu = menuSelect.value;
-      buildNav();
-    });
 
     function setAllGroups(open) {
       [...nav.children].forEach((wrap) => {
@@ -1730,7 +1681,6 @@
        `chain` is the rendered ancestors (context tabs inherit their parent's). */
     function searchIndex() {
       const items = [];
-      const version = menuVersions.find((v) => v.id === state.menu);
 
       function walk(list, pathLabels, chain, rendered) {
         list.forEach((item) => {
@@ -1751,7 +1701,7 @@
         });
       }
 
-      walk(version.items, [], [], true);
+      walk(menu, [], [], true);
       return items;
     }
 
@@ -1974,9 +1924,31 @@
       if (!event.target.checked && !searchInput.value.trim()) searchOverlay.hidden = true;
     });
 
-    document.getElementById("sidebarWhite").addEventListener("change", (event) => {
-      body.classList.toggle("sidebar-white", event.target.checked);
+    /* White mode paints both surfaces; Primary paints both with the theme,
+       unless the legacy "White sidebar" override keeps the sidebar white.
+       The override only means something under Primary, so it's only shown there. */
+    function applyChromeMode() {
+      const mode = document.querySelector('input[name="chromeMode"]:checked');
+      const white = !mode || mode.value === "white";
+      const override = document.getElementById("whiteSidebar");
+      override.closest(".check").hidden = white;
+      body.classList.toggle("chrome-white", white);
+      body.classList.toggle("sidebar-white", white || override.checked);
+    }
+
+    document.querySelectorAll('input[name="chromeMode"]').forEach((radio) => {
+      radio.addEventListener("change", applyChromeMode);
     });
+
+    document.querySelectorAll('input[name="selectStyle"]').forEach((radio) => {
+      radio.addEventListener("change", (event) => {
+        if (event.target.checked) {
+          body.classList.toggle("strong-select", event.target.value === "strong");
+        }
+      });
+    });
+
+    document.getElementById("whiteSidebar").addEventListener("change", applyChromeMode);
 
     document.getElementById("chromeHide").addEventListener("click", () => {
       body.classList.add("chrome-hidden");
@@ -1991,35 +1963,8 @@
       body.classList.toggle("hide-l2-icons", event.target.checked);
     });
 
-    document.getElementById("sectionHeadings").addEventListener("change", (event) => {
-      body.classList.toggle("demote-sections", event.target.checked);
-    });
-
-    document.getElementById("classicIcons").addEventListener("change", (event) => {
-      body.classList.toggle("classic-icons", event.target.checked);
-    });
-
-    document.getElementById("hideLogo").addEventListener("change", (event) => {
-      state.hideLogo = event.target.checked;
-      updateBrand();
-    });
-
-    document.querySelectorAll('input[name="accountPlacement"]').forEach((radio) => {
-      radio.addEventListener("change", (event) => {
-        if (event.target.checked) {
-          state.accountPlacement = event.target.value;
-          renderAccounts();
-        }
-      });
-    });
-
     document.getElementById("showRoleToggle").addEventListener("change", (event) => {
       state.showRole = event.target.checked;
-      renderAccounts();
-    });
-
-    document.getElementById("accountCompactToggle").addEventListener("change", (event) => {
-      state.accountCompact = event.target.checked;
       renderAccounts();
     });
 
@@ -2038,62 +1983,44 @@
       renderAccounts();
     });
 
-    /* Single source of truth for sidebar visibility, driven by both the top-bar
-       hamburger and the "Show sidebar" control — each keeps the other in sync. */
+    /* The rail is driven from the UI itself: the sidebar toggle and the rail
+       search button. */
     function setSidebarOpen(open) {
       state.sidebarOpen = open;
-      body.classList.toggle("menu-hidden", !open);
-      updateBrand();
-    }
-
-    /* Switches between the two prototype versions. Off = the "now" snapshot: no
-       working burger and the sidebar pinned open. On = the proposed behaviour:
-       the burger collapses the sidebar. "Hide logo when menu is hidden" only
-       does anything in the On version, so it's disabled in the Off one. */
-    function setCollapsible(on) {
-      state.collapsible = on;
-      body.classList.toggle("no-collapse", !on);
-      document.getElementById("hideLogo").disabled = !on;
-      if (!on) setSidebarOpen(true);
-      else updateBrand();
+      body.classList.toggle("rail", !open);
+      document.querySelector("#menuToggle .material-symbols-rounded").textContent =
+        open ? "menu_open" : "menu";
+      closeFlyout();
     }
 
     document.getElementById("menuToggle").addEventListener("click", () => {
-      if (state.collapsible) setSidebarOpen(!state.sidebarOpen);
+      setSidebarOpen(!state.sidebarOpen);
     });
 
-    document.getElementById("collapsible").addEventListener("change", (event) => {
-      setCollapsible(event.target.checked);
+    document.getElementById("railSearch").addEventListener("click", () => {
+      setSidebarOpen(true);
+      searchInput.focus();
     });
-
-    function updateBrand() {
-      body.classList.toggle("brand-hidden", state.hideLogo && !state.sidebarOpen);
-    }
 
     function syncFromControls() {
-      state.menu = menuSelect.value;
-      state.hideLogo = document.getElementById("hideLogo").checked;
-      setCollapsible(document.getElementById("collapsible").checked);
+      setSidebarOpen(state.sidebarOpen);
       const hideL2 = document.getElementById("hideL2Icons");
-      if (!hideL2.disabled) state.hideL2 = hideL2.checked;
-      body.classList.toggle("sidebar-white", document.getElementById("sidebarWhite").checked);
-      body.classList.toggle("demote-sections", document.getElementById("sectionHeadings").checked);
-      body.classList.toggle("classic-icons", document.getElementById("classicIcons").checked);
+      state.hideL2 = hideL2.checked;
+      body.classList.toggle("hide-l2-icons", hideL2.checked);
+      applyChromeMode();
+      const selStyle = document.querySelector('input[name="selectStyle"]:checked');
+      body.classList.toggle("strong-select", selStyle && selStyle.value === "strong");
       body.classList.toggle("search-off", !document.getElementById("searchToggle").checked);
       state.recentSearchesOn = document.getElementById("recentSearchesToggle").checked;
       currentUser.firstName = document.getElementById("accountFirstName").value.trim();
       currentUser.lastName = document.getElementById("accountLastName").value.trim();
       currentUser.email = document.getElementById("accountEmail").value.trim() || DEFAULT_EMAIL;
-      const placement = document.querySelector('input[name="accountPlacement"]:checked');
-      if (placement) state.accountPlacement = placement.value;
       state.showRole = document.getElementById("showRoleToggle").checked;
-      state.accountCompact = document.getElementById("accountCompactToggle").checked;
-      updateBrand();
       buildNav();
       renderAccounts();
     }
 
-    applyTheme(defaultThemes[0]);
+    applyTheme(defaultTheme);
     syncFromControls();
     /* Browsers restore form state on reload; keep the UI in step with the controls */
     window.addEventListener("pageshow", syncFromControls);
