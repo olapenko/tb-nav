@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ThingsBoard navigation prototype</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,500,0,0" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet" />
+
+  <style>
+    @font-face {
+      font-family: "Roboto";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 400;
+      src: url("https://static.eu.thingsboard.cloud/roboto-latin-400-DYWU2ORH.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: "Roboto";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 500;
+      src: url("https://static.eu.thingsboard.cloud/roboto-latin-500-DX54HW7Y.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: "Roboto";
+      font-style: normal;
+      font-display: swap;
+      font-weight: 700;
+      src: url("https://static.eu.thingsboard.cloud/roboto-latin-700-CKETX7AH.woff2") format("woff2");
+    }
+
+    /* ---------- Tokens ---------- */
+
+    :root {
+      /* Theme tokens — set from the theme picker. The on-theme set flips
+         automatically when the picked colour is light. */
+      --theme: #00695c;
+      --theme-soft: rgba(0, 105, 92, .12);
+      --theme-ink: #00695c;
+      --on-theme: #fff;
+      --on-theme-muted: rgba(255, 255, 255, .7);
+      --on-theme-hover: rgba(255, 255, 255, .08);
+      --on-theme-active: rgba(255, 255, 255, .15);
+      --on-theme-border: rgba(0, 0, 0, .12);
+      --contrast-bg: #fff;
+      --contrast-fg: #00695c;
+
+      /* Prototype chrome — static */
+      --page: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-soft: #64748b;
+    }
+
+    /* ---------- Base ---------- */
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Roboto, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 300px;
+      grid-template-rows: minmax(0, 1fr);
+      height: 100vh;
+      overflow: hidden;
+      background: var(--page);
+    }
+
+    body.chrome-hidden { grid-template-columns: minmax(0, 1fr); }
+    body.chrome-hidden .controls { display: none; }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .material-symbols-rounded {
+      font-family: "Material Symbols Rounded";
+      font-weight: normal;
+      font-style: normal;
+      font-size: 22px;
+      line-height: 1;
+      display: inline-block;
+      white-space: nowrap;
+      direction: ltr;
+      flex-shrink: 0;
+      -webkit-font-feature-settings: "liga";
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "liga";
+    }
+
+    /* Same ligature names, different glyph set */
+    body.classic-icons .material-symbols-rounded { font-family: "Material Icons"; }
+
+    /* ---------- App: layout ---------- */
+
+    .app { display: flex; flex-direction: column; min-width: 0; }
+    .app-body { display: flex; flex: 1; min-height: 0; position: relative; }
+
+    /* ---------- App: top bar ---------- */
+
+    .topbar {
+      height: 64px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 16px;
+      background: var(--theme);
+      color: var(--on-theme);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, .1);
+      transition: background-color .3s;
+      position: relative;
+      z-index: 2;
+    }
+
+    .topbar-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
+
+    .round-btn {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      transition: background-color .15s;
+    }
+
+    .round-btn:hover { background: var(--on-theme-hover); }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      max-width: 200px;
+      transition: max-width .3s, opacity .3s;
+    }
+
+    .brand img { height: 36px; width: auto; max-width: 164px; flex-shrink: 0; }
+    body.theme-light .brand img { filter: brightness(0) opacity(.8); }
+    body.brand-hidden .brand { max-width: 0; opacity: 0; }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 400;
+      margin-left: 4px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notif { width: 36px; height: 36px; position: relative; }
+
+    .notif-count {
+      position: absolute;
+      top: 0;
+      right: 2px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      display: grid;
+      place-items: center;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .user { display: flex; align-items: center; gap: 12px; }
+
+    .avatar {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--contrast-bg);
+      color: var(--contrast-fg);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .user-name { font-size: 14px; font-weight: 500; line-height: 1.3; white-space: nowrap; }
+    .user-role { font-size: 12px; line-height: 1.3; color: var(--on-theme-muted); }
+
+    /* ---------- App: sidebar ---------- */
+
+    .sidebar {
+      width: 250px;
+      flex-shrink: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--theme);
+      color: var(--on-theme);
+      border-right: 1px solid var(--on-theme-border);
+      transition: width .3s, background-color .3s;
+    }
+
+    body.menu-hidden .sidebar { width: 0; border-right: 0; }
+
+    .sidebar::-webkit-scrollbar,
+    .search-overlay::-webkit-scrollbar { width: 6px; }
+    .sidebar::-webkit-scrollbar-thumb,
+    .search-overlay::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, .55); border-radius: 999px; }
+
+    .nav { width: 250px; padding-bottom: 24px; }
+
+    /* ---------- App: menu search ---------- */
+
+    .nav-search {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      width: 250px;
+      padding: 8px;
+      background: var(--theme);
+      transition: background-color .3s;
+    }
+
+    body.search-off .nav-search { display: none; }
+
+    .nav-search-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--on-theme-border);
+      border-radius: 8px;
+      background: var(--on-theme-hover);
+      color: var(--on-theme);
+    }
+
+    .nav-search-field:focus-within { border-color: var(--on-theme-muted); }
+    .nav-search-field .material-symbols-rounded { font-size: 18px; color: var(--on-theme-muted); }
+
+    .nav-search-field input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      background: none;
+      outline: none;
+      color: inherit;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .nav-search-field input::placeholder { color: var(--on-theme-muted); }
+
+    body.sidebar-white .nav-search { background: #fff; }
+    body.sidebar-white .nav-search-field { border-color: var(--border); background: #f8fafc; color: #334155; }
+    body.sidebar-white .nav-search-field .material-symbols-rounded { color: #94a3b8; }
+    body.sidebar-white .nav-search-field input::placeholder { color: #94a3b8; }
+
+    .search-overlay {
+      position: absolute;
+      left: 8px;
+      top: 60px;
+      width: 234px;
+      max-height: calc(100% - 80px);
+      overflow-y: auto;
+      z-index: 20;
+      padding: 4px;
+      border-radius: 10px;
+      background: #fff;
+      border: 1px solid rgba(0, 0, 0, .06);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+    }
+
+    body.menu-hidden .search-overlay,
+    body.search-off .search-overlay { display: none; }
+
+    .search-result {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 13px;
+      color: #1e293b;
+    }
+
+    .search-result:hover,
+    .search-result.is-active { background: #f1f5f9; }
+    .search-result .material-symbols-rounded { font-size: 18px; color: #64748b; }
+    .search-result .nav-icontext { color: #64748b; }
+    .search-result-text { min-width: 0; }
+    .search-result-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .search-result-context {
+      display: block;
+      font-size: 12px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .search-result mark { background: none; color: var(--theme-ink); font-weight: 700; }
+    .search-empty { padding: 10px; font-size: 13px; color: #94a3b8; }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 40px;
+      padding: 0 16px;
+      font-size: 14px;
+      text-align: left;
+      transition: background-color .15s;
+    }
+
+    .nav-btn:hover { background: var(--on-theme-hover); }
+    .nav-btn.is-active { background: var(--on-theme-active); }
+    .nav-btn[data-level="2"] { padding-left: 32px; }
+
+    .nav-icon { font-size: 18px; width: 18px; height: 18px; }
+
+    .nav-icontext {
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      border: 1px solid currentColor;
+      border-radius: 2px;
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .nav-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nav-chevron { font-size: 24px; width: 15px; }
+
+    .nav-badge {
+      height: 20px;
+      padding: 0 6px;
+      flex-shrink: 0;
+      border-radius: 999px;
+      background: var(--contrast-bg);
+      color: var(--contrast-fg);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 20px;
+      letter-spacing: .03125em;
+    }
+
+    /* Sections as headings: the group row becomes a compact all-caps
+       heading instead of a menu-item lookalike. Whitespace does the
+       grouping — no bundle border, no hover fill; hover feedback is a
+       type-and-chevron colour shift instead */
+    /* Symmetric space around a section keeps items after it — expanded or
+       collapsed — from reading as its children */
+    body.demote-sections .nav-section { margin: 8px 0; }
+    body.demote-sections .nav-children,
+    body.demote-sections .nav-btn[data-level="1"] { border-bottom: 0; }
+
+    body.demote-sections .nav-btn.nav-group {
+      height: 32px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--on-theme-muted);
+      transition: color .15s;
+    }
+
+    body.demote-sections .nav-btn.nav-group:hover {
+      background: transparent;
+      color: var(--on-theme);
+    }
+
+    body.demote-sections .nav-btn.nav-group .nav-icon,
+    body.demote-sections .nav-btn.nav-group .nav-icontext { display: none; }
+    body.demote-sections .nav-btn.nav-group .nav-chevron { font-size: 18px; }
+    body.sidebar-white.demote-sections .nav-btn.nav-group { color: #64748b; }
+    body.sidebar-white.demote-sections .nav-btn.nav-group:hover { color: #334155; }
+
+    /* Level-1 rows keep separators; a group and its children read as one
+       bundle, closed by the line on .nav-children (content-box keeps the
+       animated max-height exact — the border sits outside it) */
+    .nav-btn[data-level="1"] { border-bottom: 1px solid var(--on-theme-border); }
+    .nav-btn.nav-group { border-bottom: 0; }
+
+    .nav-children {
+      overflow: hidden;
+      box-sizing: content-box;
+      border-bottom: 1px solid var(--on-theme-border);
+      transition: max-height .45s cubic-bezier(.35, 0, .25, 1);
+    }
+
+    body.hide-l2-icons .nav-btn[data-level="2"] .nav-icon,
+    body.hide-l2-icons .nav-btn[data-level="2"] .nav-icontext { display: none; }
+    /* 42px = level-1 padding + icon + gap, so level-2 text lines up with section labels */
+    body.hide-l2-icons .nav-btn[data-level="2"] { padding-left: 42px; }
+
+    /* Under a heading the indent loses its meaning — items sit flush at the
+       level-1 position (must follow the 42px rule above to win when combined) */
+    body.demote-sections .nav-btn[data-level="2"] { padding-left: 16px; }
+
+    /* White sidebar */
+    body.sidebar-white .sidebar { background: #fff; color: #334155; border-right-color: var(--border); }
+    body.sidebar-white .nav-btn[data-level="1"],
+    body.sidebar-white .nav-children { border-bottom-color: #f1f5f9; }
+    body.sidebar-white .nav-btn:hover { background: #f1f5f9; }
+    body.sidebar-white .nav-btn.is-active { background: var(--theme-soft); color: var(--theme-ink); }
+    body.sidebar-white .nav-icon,
+    body.sidebar-white .nav-icontext { color: #64748b; }
+    body.sidebar-white .nav-btn.is-active .nav-icon { color: var(--theme-ink); }
+    body.sidebar-white .nav-badge { background: var(--theme-soft); color: var(--theme-ink); }
+
+    /* ---------- App: content ---------- */
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      overflow: auto;
+      display: grid;
+      place-items: center;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    /* ---------- Prototype controls ---------- */
+
+    .controls {
+      background: #fff;
+      border-left: 1px solid var(--border);
+      padding: 24px 20px;
+      overflow-y: auto;
+      color: #334155;
+      font-size: 13px;
+    }
+
+    .controls-head { display: flex; align-items: center; justify-content: space-between; }
+    .controls-title { font-size: 15px; font-weight: 700; color: var(--text); }
+
+    .controls-close {
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--text-soft);
+    }
+
+    .controls-close:hover { background: #f1f5f9; }
+    .controls-close .material-symbols-rounded { font-size: 18px; }
+
+    .chrome-toggle {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 10;
+      width: 40px;
+      height: 40px;
+      display: none;
+      place-items: center;
+      border-radius: 50%;
+      background: #fff;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .12);
+      color: #334155;
+    }
+
+    body.chrome-hidden .chrome-toggle { display: grid; }
+
+    .controls section { margin-top: 24px; }
+
+    .control-label {
+      display: block;
+      margin-bottom: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: var(--text-soft);
+    }
+
+    .control-label-value {
+      margin-left: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: normal;
+      color: var(--text);
+    }
+
+    .select {
+      width: 100%;
+      height: 32px;
+      padding: 0 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font: inherit;
+      font-size: 13px;
+      color: #334155;
+    }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+
+    .mini-btn {
+      flex: 1;
+      height: 28px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      color: #334155;
+    }
+
+    .mini-btn:hover { background: #f1f5f9; }
+
+    .sub-label { display: block; margin: 14px 0 8px; font-size: 12px; color: var(--text-soft); }
+    .control-label + .sub-label { margin-top: 0; }
+
+    .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+    .swatch {
+      aspect-ratio: 1 / 1;
+      display: grid;
+      place-items: center;
+      border-radius: 6px;
+      border: 1px solid rgba(0, 0, 0, .08);
+    }
+
+    .swatch[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 2px; }
+    .swatch .material-symbols-rounded { font-size: 16px; visibility: hidden; }
+    .swatch[aria-pressed="true"] .material-symbols-rounded { visibility: visible; }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .check input { width: 16px; height: 16px; margin: 0; accent-color: #334155; cursor: pointer; }
+    .check:has(input:disabled) { color: var(--text-soft); cursor: default; }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-group">
+        <button type="button" class="round-btn" id="menuToggle" aria-label="Toggle sidebar">
+          <span class="material-symbols-rounded">menu</span>
+        </button>
+        <div class="brand">
+          <img src="https://static.eu.thingsboard.cloud/assets/logo_title_white_cloud.svg" alt="ThingsBoard" />
+        </div>
+        <h1 class="page-title" id="pageTitle">Home</h1>
+      </div>
+
+      <div class="topbar-group">
+        <button type="button" class="round-btn notif" aria-label="Notifications">
+          <span class="material-symbols-rounded">notifications</span>
+          <span class="notif-count">4</span>
+        </button>
+        <div class="user">
+          <div class="avatar">VH</div>
+          <div>
+            <div class="user-name">Vladyslav Honcharenko</div>
+            <div class="user-role">Tenant admin</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <aside class="sidebar">
+        <div class="nav-search">
+          <label class="nav-search-field">
+            <span class="material-symbols-rounded">search</span>
+            <input type="text" id="menuSearch" placeholder="Search menu…" autocomplete="off" />
+          </label>
+        </div>
+        <nav class="nav" id="nav"></nav>
+      </aside>
+      <div class="search-overlay" id="searchOverlay" hidden></div>
+      <main class="content">
+        <p>Content area</p>
+      </main>
+    </div>
+  </div>
+
+  <aside class="controls">
+    <div class="controls-head">
+      <h2 class="controls-title">Prototype controls</h2>
+      <button type="button" class="controls-close" id="chromeHide" aria-label="Hide controls">
+        <span class="material-symbols-rounded">close</span>
+      </button>
+    </div>
+
+    <section>
+      <span class="control-label">Menu tree</span>
+      <select class="select" id="menuVersion"></select>
+      <div class="btn-row">
+        <button type="button" class="mini-btn" id="expandAll">Expand all</button>
+        <button type="button" class="mini-btn" id="collapseAll">Collapse all</button>
+      </div>
+    </section>
+
+    <section>
+      <span class="control-label">Theme<span class="control-label-value" id="themeName">Dark green</span></span>
+      <span class="sub-label">Default</span>
+      <div class="swatches" id="defaultSwatches"></div>
+      <span class="sub-label">White label</span>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section>
+      <span class="control-label">Icons</span>
+      <label class="check">
+        <input type="checkbox" id="classicIcons" checked />
+        Classic Material Icons
+      </label>
+    </section>
+
+    <section>
+      <span class="control-label">Sidebar</span>
+      <label class="check">
+        <input type="checkbox" id="sidebarWhite" />
+        Always white
+      </label>
+      <label class="check">
+        <input type="checkbox" id="hideL2Icons" />
+        Hide level 2 icons
+      </label>
+      <label class="check">
+        <input type="checkbox" id="sectionHeadings" />
+        Sections as headings
+      </label>
+      <label class="check">
+        <input type="checkbox" id="searchToggle" checked />
+        Search field
+      </label>
+    </section>
+
+    <section>
+      <span class="control-label">Top bar</span>
+      <label class="check">
+        <input type="checkbox" id="hideLogo" checked />
+        Hide logo when menu is hidden
+      </label>
+    </section>
+  </aside>
+
+  <button type="button" class="chrome-toggle" id="chromeShow" aria-label="Show controls">
+    <span class="material-symbols-rounded">tune</span>
+  </button>
+
+  <script>
+    const defaultThemes = [
+      { name: "Dark green", value: "#00695c" },
+      { name: "White", value: "#ffffff" }
+    ];
+
+    const palette = [
+      { name: "Red", value: "#f44336" },
+      { name: "Pink", value: "#e91e63" },
+      { name: "Purple", value: "#9c27b0" },
+      { name: "Deep Purple", value: "#673ab7" },
+      { name: "Indigo", value: "#3f51b5" },
+      { name: "Blue", value: "#2196f3" },
+      { name: "Light Blue", value: "#03a9f4" },
+      { name: "Cyan", value: "#00bcd4" },
+      { name: "Teal", value: "#009688" },
+      { name: "Green", value: "#4caf50" },
+      { name: "Light Green", value: "#8bc34a" },
+      { name: "Lime", value: "#cddc39" },
+      { name: "Yellow", value: "#ffeb3b" },
+      { name: "Amber", value: "#ffc107" },
+      { name: "Orange", value: "#ff9800" },
+      { name: "Deep Orange", value: "#ff5722" },
+      { name: "Brown", value: "#795548" },
+      { name: "Grey", value: "#9e9e9e" },
+      { name: "Blue Grey", value: "#607d8b" }
+    ];
+
+    const currentMenu = [
+      { label: "Home", icon: "home" },
+      { label: "Alarms", icon: "warning" },
+      { label: "Dashboards", icon: "dashboard" },
+      { label: "Reporting", icon: "analytics" },
+      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW" },
+      { label: "IoT Hub", icon: "hub", badge: "NEW" },
+      {
+        label: "Entities",
+        icon: "category",
+        children: [
+          { label: "Devices", icon: "important_devices" },
+          { label: "Assets", icon: "domain" },
+          { label: "Entity views", icon: "view_quilt" },
+          { label: "Gateways", icon: "lan" },
+          { label: "Emulators", icon: "settings_remote" }
+        ]
+      },
+      {
+        label: "Profiles",
+        icon: "badge",
+        children: [
+          { label: "Device profiles", iconText: "D" },
+          { label: "Asset profiles", iconText: "A" }
+        ]
+      },
+      { label: "Customers", icon: "groups" },
+      { label: "Users", icon: "account_circle" },
+      {
+        label: "Integrations center",
+        icon: "integration_instructions",
+        children: [
+          { label: "Integrations", icon: "input" },
+          { label: "Data converters", icon: "transform" }
+        ]
+      },
+      { label: "Calculated fields", icon: "functions" },
+      { label: "Rule chains", icon: "account_tree" },
+      {
+        label: "Edge management",
+        icon: "settings_input_antenna",
+        children: [
+          { label: "Instances", icon: "router" },
+          { label: "Rule chain templates", icon: "account_tree" },
+          { label: "Integration templates", icon: "input" },
+          { label: "Converter templates", icon: "transform" }
+        ]
+      },
+      { label: "Trendz analytics", icon: "stacked_line_chart" },
+      {
+        label: "Advanced features",
+        icon: "construction",
+        children: [
+          { label: "OTA updates", icon: "memory" },
+          { label: "Version control", icon: "history" },
+          { label: "Scheduler", icon: "schedule" },
+          { label: "Task manager", icon: "fact_check" }
+        ]
+      },
+      {
+        label: "Resources",
+        icon: "folder",
+        children: [
+          { label: "Widgets library", icon: "widgets" },
+          { label: "Image gallery", icon: "photo_library" },
+          { label: "SCADA symbols", icon: "view_in_ar" },
+          { label: "JavaScript library", iconText: "JS" },
+          { label: "Resources library", icon: "apps" }
+        ]
+      },
+      { label: "Notification center", icon: "speaker_notes" },
+      { label: "Mobile center", icon: "smartphone" },
+      { label: "API usage", icon: "analytics" },
+      { label: "White labeling", icon: "format_paint" },
+      { label: "Settings", icon: "settings" },
+      {
+        label: "Security",
+        icon: "shield",
+        children: [
+          { label: "Two-factor authentication", iconText: "2FA" },
+          { label: "Roles", icon: "shield" },
+          { label: "Secrets storage", icon: "key" },
+          { label: "Self registration", icon: "group_add" },
+          { label: "Audit logs", icon: "track_changes" },
+          { label: "OAuth 2.0", icon: "security" }
+        ]
+      },
+      { label: "Plan and billing", icon: "credit_card" }
+    ];
+
+    const rc43Menu = [
+      { label: "Home", icon: "home" },
+      { label: "IoT Hub", icon: "hub", badge: "NEW" },
+      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW" },
+      {
+        label: "Monitor",
+        icon: "dashboard",
+        children: [
+          { label: "Alarms", icon: "warning" },
+          { label: "Dashboards", icon: "dashboard" },
+          { label: "Notifications", icon: "speaker_notes" },
+          { label: "Reports", icon: "analytics" }
+        ]
+      },
+      {
+        label: "Devices & assets",
+        icon: "category",
+        children: [
+          { label: "Devices", icon: "important_devices" },
+          { label: "Gateways", icon: "lan" },
+          { label: "Assets", icon: "domain" },
+          { label: "Device profiles", iconText: "D" },
+          { label: "Asset profiles", iconText: "A" },
+          { label: "Entity views", icon: "view_quilt" },
+          { label: "OTA updates", icon: "memory" }
+        ]
+      },
+      {
+        label: "Customers & users",
+        icon: "groups",
+        children: [
+          { label: "Customers", icon: "groups" },
+          { label: "Users", icon: "account_circle" },
+          { label: "Roles", icon: "shield" }
+        ]
+      },
+      {
+        label: "Integrations",
+        icon: "integration_instructions",
+        children: [
+          { label: "Integrations", icon: "input" },
+          { label: "Data converters", icon: "transform" }
+        ]
+      },
+      {
+        label: "Data processing",
+        icon: "account_tree",
+        children: [
+          { label: "Calculated fields", icon: "functions" },
+          { label: "Rule chains", icon: "account_tree" }
+        ]
+      },
+      { label: "White labeling", icon: "format_paint" },
+      {
+        label: "Resources",
+        icon: "folder",
+        children: [
+          { label: "Widgets", icon: "widgets" },
+          { label: "Images", icon: "photo_library" },
+          { label: "SCADA symbols", icon: "view_in_ar" },
+          { label: "Scripts", iconText: "JS" },
+          { label: "Files", icon: "apps" }
+        ]
+      },
+      {
+        label: "Security",
+        icon: "shield",
+        children: [
+          { label: "Two-factor authentication", iconText: "2FA" },
+          { label: "OAuth 2.0", icon: "security" },
+          { label: "Self registration", icon: "group_add" },
+          { label: "Secrets storage", icon: "key" },
+          { label: "Audit logs", icon: "track_changes" }
+        ]
+      },
+      {
+        label: "Platform",
+        icon: "settings",
+        children: [
+          { label: "Version control", icon: "history" },
+          { label: "Task manager", icon: "fact_check" },
+          { label: "Scheduler", icon: "schedule" },
+          { label: "Settings", icon: "settings" },
+          { label: "API usage", icon: "analytics" }
+        ]
+      },
+      {
+        label: "Edge management",
+        icon: "settings_input_antenna",
+        children: [
+          { label: "Instances", icon: "router" },
+          { label: "Rule chain templates", icon: "account_tree" },
+          { label: "Integration templates", icon: "input" },
+          { label: "Converter templates", icon: "transform" }
+        ]
+      },
+      { label: "Trendz analytics", icon: "stacked_line_chart" },
+      { label: "Mobile apps", icon: "smartphone" }
+    ];
+
+    /* New menu variants: add an entry here and it appears in the selector. */
+    const menuVersions = [
+      { id: "current", label: "Current", items: currentMenu },
+      { id: "rc-v43", label: "RC v43", items: rc43Menu }
+    ];
+
+    const state = {
+      menu: "current",
+      sidebarOpen: true,
+      hideLogo: true,
+      hideL2: false,
+      activePage: "Home"
+    };
+
+    const body = document.body;
+    const nav = document.getElementById("nav");
+    const pageTitle = document.getElementById("pageTitle");
+    const swatchesBox = document.getElementById("swatches");
+    const themeName = document.getElementById("themeName");
+
+    function el(tag, className) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      return node;
+    }
+
+    /* ----- Navigation ----- */
+
+    function navItem(item, level) {
+      const wrap = el("div");
+      const btn = el("button", "nav-btn");
+      btn.type = "button";
+      btn.dataset.level = level;
+
+      if (item.iconText) {
+        const box = el("span", "nav-icontext");
+        box.textContent = item.iconText;
+        btn.appendChild(box);
+      } else if (item.icon) {
+        const icon = el("span", "material-symbols-rounded nav-icon");
+        icon.textContent = item.icon;
+        btn.appendChild(icon);
+      }
+
+      const label = el("span", "nav-label");
+      label.textContent = item.label;
+      btn.appendChild(label);
+
+      if (item.badge) {
+        const badge = el("span", "nav-badge");
+        badge.textContent = item.badge;
+        btn.appendChild(badge);
+      }
+
+      wrap.appendChild(btn);
+
+      if (item.children) {
+        wrap.className = "nav-section";
+        btn.classList.add("nav-group");
+        const chevron = el("span", "material-symbols-rounded nav-chevron");
+        chevron.textContent = "keyboard_arrow_up";
+        btn.appendChild(chevron);
+
+        const box = el("div", "nav-children");
+        const openHeight = item.children.length * 40 + "px";
+        box.style.maxHeight = openHeight;
+        item.children.forEach((child) => box.appendChild(navItem(child, 2)));
+        wrap.appendChild(box);
+
+        btn.addEventListener("click", () => {
+          const isOpen = box.style.maxHeight !== "0px";
+          box.style.maxHeight = isOpen ? "0px" : openHeight;
+          chevron.textContent = isOpen ? "keyboard_arrow_down" : "keyboard_arrow_up";
+        });
+      } else {
+        btn.dataset.page = item.label;
+        btn.addEventListener("click", () => setActivePage(item.label));
+      }
+
+      return wrap;
+    }
+
+    function buildNav() {
+      nav.textContent = "";
+      const version = menuVersions.find((v) => v.id === state.menu);
+      version.items.forEach((item) => nav.appendChild(navItem(item, 1)));
+      highlightActive();
+      updateL2Control();
+      searchOverlay.hidden = true;
+    }
+
+    /* A tree with no level-2 icons in its data hides them by definition:
+       tick and disable the checkbox so the control can't just shift margins */
+    function updateL2Control() {
+      const version = menuVersions.find((v) => v.id === state.menu);
+      const hasIcons = version.items.some((item) =>
+        (item.children || []).some((child) => child.icon || child.iconText));
+      const box = document.getElementById("hideL2Icons");
+      box.disabled = !hasIcons;
+      box.checked = hasIcons ? state.hideL2 : true;
+      body.classList.toggle("hide-l2-icons", box.checked);
+    }
+
+    function setActivePage(label) {
+      state.activePage = label;
+      pageTitle.textContent = label;
+      highlightActive();
+    }
+
+    function highlightActive() {
+      nav.querySelectorAll("[data-page]").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.page === state.activePage);
+      });
+    }
+
+    /* ----- Theme ----- */
+
+    function hexToRgb(hex) {
+      return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    }
+
+    function luminance(hex) {
+      const [r, g, b] = hexToRgb(hex);
+      return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    }
+
+    function isLight(hex) {
+      return luminance(hex) > 0.6;
+    }
+
+    function applyTheme(theme) {
+      const [r, g, b] = hexToRgb(theme.value);
+      const lum = luminance(theme.value);
+      const light = lum > 0.6;
+      /* A tint of a near-white theme is invisible on white — use a neutral one */
+      const nearWhite = lum > 0.9;
+      const style = document.documentElement.style;
+
+      style.setProperty("--theme", theme.value);
+      style.setProperty("--theme-soft", nearWhite
+        ? "rgba(0, 0, 0, .06)"
+        : "rgba(" + r + ", " + g + ", " + b + ", .12)");
+      style.setProperty("--theme-ink", nearWhite
+        ? "#263238"
+        : light
+          ? "rgb(" + Math.round(r * .55) + ", " + Math.round(g * .55) + ", " + Math.round(b * .55) + ")"
+          : theme.value);
+      style.setProperty("--on-theme", light ? "#263238" : "#fff");
+      style.setProperty("--on-theme-muted", light ? "rgba(0, 0, 0, .6)" : "rgba(255, 255, 255, .7)");
+      style.setProperty("--on-theme-hover", light ? "rgba(0, 0, 0, .05)" : "rgba(255, 255, 255, .08)");
+      style.setProperty("--on-theme-active", light ? "rgba(0, 0, 0, .1)" : "rgba(255, 255, 255, .15)");
+      style.setProperty("--on-theme-border", light ? "rgba(0, 0, 0, .08)" : "rgba(0, 0, 0, .12)");
+      style.setProperty("--contrast-bg", light ? "#263238" : "#fff");
+      style.setProperty("--contrast-fg", light ? "#fff" : theme.value);
+
+      body.classList.toggle("theme-light", light);
+      themeName.textContent = theme.name;
+      document.querySelectorAll(".swatch").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.value === theme.value));
+      });
+    }
+
+    function makeSwatch(theme) {
+      const btn = el("button", "swatch");
+      btn.type = "button";
+      btn.title = theme.name;
+      btn.dataset.value = theme.value;
+      btn.style.backgroundColor = theme.value;
+      btn.setAttribute("aria-pressed", "false");
+
+      /* The check mark uses the same contrast colour the theme tokens will get */
+      const check = el("span", "material-symbols-rounded");
+      check.textContent = "check";
+      check.style.color = isLight(theme.value) ? "#263238" : "#fff";
+      btn.appendChild(check);
+
+      btn.addEventListener("click", () => applyTheme(theme));
+      return btn;
+    }
+
+    const defaultsBox = document.getElementById("defaultSwatches");
+    defaultThemes.forEach((theme) => defaultsBox.appendChild(makeSwatch(theme)));
+    palette.forEach((theme) => swatchesBox.appendChild(makeSwatch(theme)));
+
+    /* ----- Controls ----- */
+
+    const menuSelect = document.getElementById("menuVersion");
+    menuVersions.forEach((version) => {
+      const option = document.createElement("option");
+      option.value = version.id;
+      option.textContent = version.label;
+      menuSelect.appendChild(option);
+    });
+
+    menuSelect.addEventListener("change", () => {
+      state.menu = menuSelect.value;
+      buildNav();
+    });
+
+    function setAllGroups(open) {
+      nav.querySelectorAll(".nav-children").forEach((box) => {
+        box.style.maxHeight = open ? box.children.length * 40 + "px" : "0px";
+        box.previousElementSibling.querySelector(".nav-chevron").textContent =
+          open ? "keyboard_arrow_up" : "keyboard_arrow_down";
+      });
+    }
+
+    document.getElementById("expandAll").addEventListener("click", () => setAllGroups(true));
+    document.getElementById("collapseAll").addEventListener("click", () => setAllGroups(false));
+
+    /* ----- Menu search ----- */
+
+    const searchInput = document.getElementById("menuSearch");
+    const searchOverlay = document.getElementById("searchOverlay");
+    let searchActive = -1;
+
+    /* Keyboard focus stays in the input; the highlight walks the rows */
+    function setSearchActive(index) {
+      const rows = [...searchOverlay.querySelectorAll(".search-result")];
+      if (!rows.length) return;
+      searchActive = (index + rows.length) % rows.length;
+      rows.forEach((row, i) => row.classList.toggle("is-active", i === searchActive));
+      rows[searchActive].scrollIntoView({ block: "nearest" });
+    }
+
+    function searchIndex() {
+      const items = [];
+      const version = menuVersions.find((v) => v.id === state.menu);
+      version.items.forEach((item) => {
+        items.push({ label: item.label, icon: item.icon, iconText: item.iconText, parent: null, isGroup: Boolean(item.children) });
+        (item.children || []).forEach((child) => {
+          items.push({ label: child.label, icon: child.icon, iconText: child.iconText, parent: item.label, isGroup: false });
+        });
+      });
+      return items;
+    }
+
+    function highlight(label, query) {
+      const span = el("span", "search-result-title");
+      const at = label.toLowerCase().indexOf(query);
+      if (at === -1) {
+        span.textContent = label;
+        return span;
+      }
+      span.append(label.slice(0, at));
+      const mark = document.createElement("mark");
+      mark.textContent = label.slice(at, at + query.length);
+      span.appendChild(mark);
+      span.append(label.slice(at + query.length));
+      return span;
+    }
+
+    function renderSearch() {
+      const query = searchInput.value.trim().toLowerCase();
+      searchOverlay.textContent = "";
+      searchActive = -1;
+      if (!query) {
+        searchOverlay.hidden = true;
+        return;
+      }
+
+      const matches = searchIndex().filter((item) => item.label.toLowerCase().includes(query));
+      if (!matches.length) {
+        const none = el("div", "search-empty");
+        none.textContent = "No matches";
+        searchOverlay.appendChild(none);
+      }
+
+      matches.forEach((item, index) => {
+        const row = el("button", "search-result");
+        row.type = "button";
+        row.addEventListener("mouseenter", () => setSearchActive(index));
+        if (item.iconText) {
+          const box = el("span", "nav-icontext");
+          box.textContent = item.iconText;
+          row.appendChild(box);
+        } else {
+          const icon = el("span", "material-symbols-rounded");
+          icon.textContent = item.icon || "chevron_right";
+          row.appendChild(icon);
+        }
+        const text = el("span", "search-result-text");
+        text.appendChild(highlight(item.label, query));
+        if (item.parent) {
+          const context = el("span", "search-result-context");
+          context.textContent = item.parent;
+          text.appendChild(context);
+        }
+        row.appendChild(text);
+        row.addEventListener("click", () => pickResult(item));
+        searchOverlay.appendChild(row);
+      });
+      searchOverlay.hidden = false;
+      setSearchActive(0);
+    }
+
+    function pickResult(item) {
+      if (!item.isGroup) setActivePage(item.label);
+      revealInSidebar(item);
+      searchInput.value = "";
+      searchOverlay.hidden = true;
+    }
+
+    function revealInSidebar(item) {
+      const buttons = [...nav.querySelectorAll(".nav-btn")];
+      const btn = buttons.find((b) =>
+        (item.isGroup ? b.classList.contains("nav-group") : "page" in b.dataset)
+        && b.querySelector(".nav-label").textContent === item.label);
+      if (!btn) return;
+
+      const expand = (box, groupBtn) => {
+        if (box && box.style.maxHeight === "0px") {
+          box.style.maxHeight = box.children.length * 40 + "px";
+          groupBtn.querySelector(".nav-chevron").textContent = "keyboard_arrow_up";
+        }
+      };
+      const parentBox = btn.closest(".nav-children");
+      if (parentBox) expand(parentBox, parentBox.previousElementSibling);
+      if (item.isGroup) expand(btn.nextElementSibling, btn);
+
+      btn.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+
+    searchInput.addEventListener("input", renderSearch);
+    searchInput.addEventListener("focus", renderSearch);
+
+    searchInput.addEventListener("keydown", (event) => {
+      const rows = searchOverlay.querySelectorAll(".search-result");
+      if ((event.key === "ArrowDown" || event.key === "ArrowUp") && rows.length && !searchOverlay.hidden) {
+        event.preventDefault();
+        setSearchActive(searchActive + (event.key === "ArrowDown" ? 1 : -1));
+      }
+      if (event.key === "Enter") {
+        const target = rows[searchActive] || rows[0];
+        if (target) target.click();
+      }
+      if (event.key === "Escape") {
+        searchInput.value = "";
+        searchOverlay.hidden = true;
+      }
+    });
+
+    document.addEventListener("mousedown", (event) => {
+      if (!event.target.closest(".nav-search") && !event.target.closest(".search-overlay")) {
+        searchOverlay.hidden = true;
+      }
+    });
+
+    document.getElementById("searchToggle").addEventListener("change", (event) => {
+      body.classList.toggle("search-off", !event.target.checked);
+      if (!event.target.checked) {
+        searchInput.value = "";
+        searchOverlay.hidden = true;
+      }
+    });
+
+    document.getElementById("sidebarWhite").addEventListener("change", (event) => {
+      body.classList.toggle("sidebar-white", event.target.checked);
+    });
+
+    document.getElementById("chromeHide").addEventListener("click", () => {
+      body.classList.add("chrome-hidden");
+    });
+
+    document.getElementById("chromeShow").addEventListener("click", () => {
+      body.classList.remove("chrome-hidden");
+    });
+
+    document.getElementById("hideL2Icons").addEventListener("change", (event) => {
+      state.hideL2 = event.target.checked;
+      body.classList.toggle("hide-l2-icons", event.target.checked);
+    });
+
+    document.getElementById("sectionHeadings").addEventListener("change", (event) => {
+      body.classList.toggle("demote-sections", event.target.checked);
+    });
+
+    document.getElementById("classicIcons").addEventListener("change", (event) => {
+      body.classList.toggle("classic-icons", event.target.checked);
+    });
+
+    document.getElementById("hideLogo").addEventListener("change", (event) => {
+      state.hideLogo = event.target.checked;
+      updateBrand();
+    });
+
+    document.getElementById("menuToggle").addEventListener("click", () => {
+      state.sidebarOpen = !state.sidebarOpen;
+      body.classList.toggle("menu-hidden", !state.sidebarOpen);
+      updateBrand();
+    });
+
+    function updateBrand() {
+      body.classList.toggle("brand-hidden", state.hideLogo && !state.sidebarOpen);
+    }
+
+    function syncFromControls() {
+      state.menu = menuSelect.value;
+      state.hideLogo = document.getElementById("hideLogo").checked;
+      const hideL2 = document.getElementById("hideL2Icons");
+      if (!hideL2.disabled) state.hideL2 = hideL2.checked;
+      body.classList.toggle("sidebar-white", document.getElementById("sidebarWhite").checked);
+      body.classList.toggle("demote-sections", document.getElementById("sectionHeadings").checked);
+      body.classList.toggle("classic-icons", document.getElementById("classicIcons").checked);
+      body.classList.toggle("search-off", !document.getElementById("searchToggle").checked);
+      updateBrand();
+      buildNav();
+    }
+
+    applyTheme(defaultThemes[0]);
+    syncFromControls();
+    /* Browsers restore form state on reload; keep the UI in step with the controls */
+    window.addEventListener("pageshow", syncFromControls);
+  </script>
+</body>
+</html>
