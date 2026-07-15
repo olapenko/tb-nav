@@ -137,7 +137,9 @@
       padding: 0 24px 0 24px;
       background: var(--theme);
       color: var(--on-theme);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, .22);
+      /* Flat like the sidebar — a bottom divider instead of an elevation shadow,
+         same divider tokens per chrome (white swaps the colour below). */
+      border-bottom: 1px solid var(--on-theme-border);
       transition: background-color .3s;
       position: relative;
       z-index: 10;
@@ -173,7 +175,7 @@
     body.chrome-white .topbar {
       background: #fff;
       color: var(--ink-87);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+      border-bottom-color: var(--line-12);
     }
 
     body.chrome-white .topbar .round-btn:hover { background: var(--fill-4); }
@@ -193,7 +195,7 @@
     /* ---------- App: sidebar header ---------- */
 
     .sidebar-head {
-      height: 64px;
+      height: 56px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -209,7 +211,7 @@
     body.rail .sidebar-head { padding: 0; justify-content: center; }
     body.rail .brand { display: none; }
 
-    .notif { width: 36px; height: 36px; position: relative; }
+    .notif { position: relative; }   /* 40px round-btn sizing; relative anchors the count */
 
     .notif-count {
       position: absolute;
@@ -221,7 +223,7 @@
       display: grid;
       place-items: center;
       border-radius: 999px;
-      background: #ef4444;
+      background: #f44336;   /* M2 Red 500 */
       color: #fff;
       font-size: 10px;
       font-weight: 700;
@@ -273,12 +275,17 @@
     .account-btn:focus-visible { outline: 2px solid var(--on-theme); outline-offset: -2px; }
     body.sidebar-white .account-btn:focus-visible { outline-color: var(--theme-ink); }
 
+    /* Expanded menu: an M2 overlay placed flush on the account button — same
+       width, no gap — so the two read as docked cards. The ambient shadow (not a
+       border) is the separation, and it falls downward onto the button. Rounded
+       top, square bottom against the button. The rail override below re-specifies
+       position, radius and shadow. */
     .account-menu {
       position: absolute;
-      left: 8px;
-      right: 8px;
+      left: 0;
+      right: 0;
       padding: 0;
-      border-radius: 4px;
+      border-radius: 4px 4px 0 0;
       background: #fff;
       overflow: hidden;
       box-shadow: 0 0 6px 1px rgba(0, 0, 0, .08), 0 1px 8px 1px rgba(0, 0, 0, .08);
@@ -286,7 +293,7 @@
     }
 
     .account-menu[hidden] { display: none; }
-    .account-menu-up { bottom: calc(100% + 4px); }
+    .account-menu-up { bottom: 100%; }   /* flush on the button — no gap, reads as docked */
 
     .account-menu-head {
       padding: 10px 16px 12px;
@@ -316,6 +323,9 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      /* Highlightable with the cursor to copy (normal text selection) */
+      user-select: text;
+      cursor: text;
     }
 
     .account-menu-item {
@@ -330,6 +340,8 @@
       color: var(--ink-87);
     }
 
+    /* Logout sits in its own section, divided from Account (matches QA) */
+    .account-menu-item:last-child { border-top: 1px solid var(--line-12); }
     .account-menu-item:hover { background: var(--fill-4); }
     .account-menu-item .material-symbols-rounded { font-size: 20px; color: var(--ink-60); }
 
@@ -356,7 +368,7 @@
        via fixed positioning */
     body.rail .account-btn { padding: 12px 0; display: grid; place-items: center; }
     body.rail .account-btn .tb-user-info { display: none; }
-    body.rail .account-menu { position: fixed; left: 54px; right: auto; bottom: 8px; width: 250px; }
+    body.rail .account-menu { position: fixed; left: 50px; right: auto; bottom: 8px; width: 250px; border-radius: 0 4px 4px 0; box-shadow: 6px 4px 16px -6px rgba(0, 0, 0, .22), 1px 1px 4px -1px rgba(0, 0, 0, .12); }
 
     /* ---------- App: sidebar ---------- */
 
@@ -368,12 +380,13 @@
       overflow: hidden;
       background: var(--theme);
       color: var(--on-theme);
+      /* Flat, M-faithful permanent nav — no elevation shadow, just a divider on
+         both chromes. A defined edge keeps flush panels (the rail flyout) from
+         reading as one surface with the sidebar; the white override only swaps
+         the divider colour. z-index keeps the stacking order with the top bar. */
       border-right: 1px solid var(--on-theme-border);
-      /* Above the top bar (z 10): the sidebar is the elevated surface, its
-         shadow falls on the bar — not the other way round */
       position: relative;
       z-index: 15;
-      box-shadow: 2px 0 6px rgba(0, 0, 0, .12);
       transition: width .3s, background-color .3s;
     }
 
@@ -411,7 +424,7 @@
     .nav-search {
       flex-shrink: 0;
       width: 250px;
-      padding: 8px;
+      padding: 6px 8px;   /* tighter top/bottom; keep 8px sides so the field/result alignment holds */
       background: var(--theme);
       transition: background-color .3s, box-shadow .2s;
     }
@@ -439,19 +452,42 @@
     body.sidebar-white .rail-search { color: var(--ink-60); }
     body.sidebar-white .rail-search:hover { background: var(--fill-4); color: var(--ink-87); }
 
+    /* Field styles: the default is Material 2 (filled — subtle fill, squared-off
+       top, a bottom rule that colours and thickens on focus). body.search-field-m3
+       swaps in a Material 3 pill (fully rounded, no underline, a state-layer tint
+       on focus). Both stay 40px tall so the overlay's position is stable. */
+    /* M2 is an underline-only field: no fill in either state, just a bottom
+       stroke that goes from a light rule at rest to a 2px accent on focus. The
+       stroke is a crisp inset shadow (not a border) so both states share one
+       mechanism — no doubled edge. M3 keeps a filled pill. */
     .nav-search-field {
       display: flex;
       align-items: center;
       gap: 8px;
-      height: 36px;
+      height: 40px;
       padding: 0 10px;
-      border: 1px solid var(--on-theme-border);
-      border-radius: 8px;
-      background: var(--on-theme-hover);
+      border: 0;
+      border-radius: 4px 4px 0 0;
+      background: transparent;
       color: var(--on-theme);
+      box-shadow: inset 0 -1px 0 var(--on-theme-border);
+      transition: box-shadow .15s, background-color .15s;
     }
 
-    .nav-search-field:focus-within { border-color: var(--on-theme-muted); }
+    /* Focus just thickens and colours the underline — no fill to collide with */
+    .nav-search-field:focus-within { box-shadow: inset 0 -2px 0 var(--on-theme); }
+
+    body.search-field-m3 .nav-search-field {
+      border-radius: 999px;
+      padding: 0 14px;
+      background: var(--on-theme-hover);   /* the pill is filled */
+      box-shadow: none;
+    }
+    body.search-field-m3 .nav-search-field:focus-within {
+      background: var(--on-theme-active);
+      box-shadow: none;
+    }
+
     .nav-search-field .material-symbols-rounded { font-size: 18px; color: var(--on-theme-muted); }
 
     .nav-search-field input {
@@ -485,76 +521,89 @@
     .nav-search-field input::placeholder { color: var(--on-theme-muted); }
 
     body.sidebar-white .nav-search { background: #fff; }
-    body.sidebar-white .nav-search-field { border-color: var(--line-12); background: var(--fill-4); color: var(--ink-87); }
+    body.sidebar-white .nav-search-field { color: var(--ink-87); box-shadow: inset 0 -1px 0 var(--line-12); }
+    /* On white the focus accent is the primary */
+    body.sidebar-white .nav-search-field:focus-within { box-shadow: inset 0 -2px 0 var(--theme); }
+    body.sidebar-white.search-field-m3 .nav-search-field { background: var(--fill-4); box-shadow: none; }
+    body.sidebar-white.search-field-m3 .nav-search-field:focus-within { background: var(--fill-5); box-shadow: none; }
     body.sidebar-white .nav-search-field .material-symbols-rounded { color: var(--ink-60); }
     body.sidebar-white .nav-search-field input::placeholder { color: var(--ink-38); }
 
     .search-overlay {
-      /* Fixed so the sidebar's overflow clipping can't cut it off; the sidebar
-         starts at the viewport edge, so these are sidebar coordinates too */
+      /* Full sidebar width, flush under the field (top set in JS) — no floating
+         inset that would leave the sidebar showing around it. Square top /
+         rounded bottom so it drops seamlessly from the field, and the shadow
+         only falls downward so it can't seam against the field above. */
       position: fixed;
-      left: 8px;
-      top: 116px;
-      width: 234px;
-      max-height: calc(100vh - 132px);
+      left: 0;
+      top: 120px;
+      /* Dark (primary) chrome: full width — its divider reads too strong when
+         sandwiched between the white overlay and the white content, so cover it.
+         White chrome trims to 249 (below), where the divider is a soft grey. */
+      width: 250px;
+      /* ~10 rows, then scroll — never taller than the viewport allows */
+      max-height: min(460px, calc(100vh - 132px));
       overflow-y: auto;
       z-index: 20;
-      padding: 4px;
-      border-radius: 10px;
+      padding: 4px 0;
+      border-radius: 0 0 4px 4px;
       background: #fff;
-      border: 1px solid rgba(0, 0, 0, .06);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+      /* Shadow falls strictly downward — offset >= blur+|spread| for both terms,
+         so nothing bleeds up over the field (that upward haze showed on white). */
+      box-shadow: 0 16px 24px -12px rgba(0, 0, 0, .22), 0 8px 12px -6px rgba(0, 0, 0, .1);
     }
+
+    /* White chrome's divider is a soft grey — trim to its inner edge */
+    body.sidebar-white .search-overlay { width: 249px; }
 
     body.rail .search-overlay,
     body.search-off .search-overlay { display: none; }
 
+    /* A subtle veil over the menu while results show, so they read as a separate
+       layer. Visibility is derived from the overlay via :has() — it can't fall
+       out of sync — and the top is set in JS to the field's bottom. Clicking it
+       is an outside click, so it dismisses the search (see the mousedown handler). */
+    .search-scrim {
+      position: fixed;
+      left: 0;
+      top: 120px;
+      width: 250px;
+      bottom: 0;
+      z-index: 15;                 /* above the menu, below the overlay (20) */
+      background: rgba(0, 0, 0, .24);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .15s;
+    }
+
+    body.sidebar-white .search-scrim { background: rgba(0, 0, 0, .08); }
+    body:has(.search-overlay:not([hidden])) .search-scrim { opacity: 1; pointer-events: auto; }
+    body.rail .search-scrim,
+    body.search-off .search-scrim { display: none; }
+
     /* ---------- App: rail flyout ---------- */
 
-    /* Popover recipe measured on the QA build: white, 4px corners, no border,
-       double 8%-black shadow, zero card padding with full-bleed 40px rows */
+    /* QA popover recipe: white, no border, zero card padding, full-bleed 40px
+       rows. Sits flush against the rail (square left corners, so it reads as an
+       extension of it) and casts only to the right and down — a symmetric halo
+       would bleed back over the rail and double up its edge. */
     .nav-flyout {
       position: fixed;
-      left: 54px;
+      left: 50px;
       width: 250px;
       z-index: 30;
       padding: 0;
-      border-radius: 4px;
+      border-radius: 0 4px 4px 0;
       background: #fff;
       overflow: hidden;
-      box-shadow: 0 0 6px 1px rgba(0, 0, 0, .08), 0 1px 8px 1px rgba(0, 0, 0, .08);
+      box-shadow: 6px 4px 16px -6px rgba(0, 0, 0, .22), 1px 1px 4px -1px rgba(0, 0, 0, .12);
     }
 
     .nav-flyout[hidden] { display: none; }
 
-    /* Leaf hover = a proper tooltip (QA-measured: #424242, white 12px, no
-       shadow), theme-agnostic and centred on the row. Carries the NEW badge
-       the rail otherwise hides. */
-    .nav-flyout.is-label {
-      left: 57px;
-      width: auto;
-      max-width: 240px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 8px;
-      background: #424242;
-      color: #fff;
-      font-size: 12px;
-      box-shadow: none;
-      /* A tooltip is never a pointer target — hovering it can't keep it
-         alive or retrigger it, and clicks pass through */
-      pointer-events: none;
-    }
-
-    .nav-flyout.is-label .nav-badge { background: #fff; color: #424242; }
-
-    /* QA motion: panels use ng-zorro's zoomBig pair (200ms), tooltips the MDC
-       tooltip defaults (150ms in, 75ms out) — both scale .8 + fade */
+    /* QA motion: panels use ng-zorro's zoomBig pair (200ms) — scale .8 + fade */
     .nav-flyout.is-entering { animation: flyout-in .2s cubic-bezier(.08, .82, .17, 1); }
     .nav-flyout.is-leaving { animation: flyout-out .2s cubic-bezier(.78, .14, .15, .86) forwards; }
-    .nav-flyout.is-label.is-entering { animation: flyout-in .15s cubic-bezier(0, 0, .2, 1); }
-    .nav-flyout.is-label.is-leaving { animation: flyout-out .075s cubic-bezier(.4, 0, 1, 1) forwards; }
 
     @keyframes flyout-in { from { opacity: 0; transform: scale(.8); } }
     @keyframes flyout-out { to { opacity: 0; transform: scale(.8); } }
@@ -594,12 +643,18 @@
     body.hide-l2-icons .flyout-item .material-symbols-rounded,
     body.hide-l2-icons .flyout-item .nav-icontext { display: none; }
 
+    /* The highlight is an inset, rounded selector matching the field's footprint
+       (8px in from each edge — the width of the underline above it), while the
+       content still lines up with the field: 8px margin + 10px padding puts the
+       icon at 18px and the text at 44px, same as the field. Block-level auto
+       width fills the panel minus the margins (border-box), so no width needed. */
     .search-result {
       display: flex;
       align-items: center;
-      gap: 10px;
-      width: 100%;
-      padding: 8px 10px;
+      gap: 8px;
+      width: calc(100% - 16px);   /* fill the panel minus the 8px inset each side */
+      margin: 0 8px;
+      padding: 7px 10px;
       border-radius: 6px;
       text-align: left;
       font-size: 13px;
@@ -611,25 +666,28 @@
     .search-result .material-symbols-rounded { font-size: 18px; color: var(--ink-60); }
     .search-result .nav-icontext { color: var(--ink-60); }
     .search-result-text { min-width: 0; }
-    .search-result-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .search-result-title { display: block; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .search-result-context {
       display: block;
-      font-size: 12px;
+      margin-top: 2px;
+      font-size: 11px;
+      line-height: 14px;
       color: var(--ink-60);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .search-result mark { background: none; color: var(--theme-ink); font-weight: 700; }
-    .search-empty { padding: 10px; font-size: 13px; color: var(--ink-60); }
+    /* Theme-agnostic match: bold near-black, no colour accent */
+    .search-result mark { background: none; color: var(--ink-87); font-weight: 700; }
+    .search-empty { padding: 10px 18px; font-size: 13px; color: var(--ink-60); }
 
     .search-recent-heading {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 10px 4px;
+      padding: 8px 18px 4px;
       font-size: 11px;
       font-weight: 500;
       letter-spacing: .04em;
@@ -725,8 +783,18 @@
       line-height: 1;
     }
 
+    /* Icon hierarchy on primary chrome mirrors the white ramp: L1 full-strength
+       (inherited --on-theme), L2 muted. The on-theme tokens keep it right on
+       both light and dark primaries. Active rows carry their own emphasis, so
+       they stay full-strength — :not(.is-active) leaves them alone. */
+    body:not(.sidebar-white) .nav-btn[data-level="2"]:not(.is-active) .nav-icon,
+    body:not(.sidebar-white) .nav-btn[data-level="2"]:not(.is-active) .nav-icontext { color: var(--on-theme-muted); }
+
     .nav-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .nav-chevron { font-size: 24px; width: 15px; }
+    .nav-chevron { font-size: 20px; width: 20px; flex-shrink: 0; display: grid; place-items: center; }
+    /* An expanded section's chevron recedes; a collapsed one stays full-strength
+       as the "there's more here" affordance */
+    .nav-btn:not(.is-closed) .nav-chevron { opacity: .5; }
 
     .nav-badge {
       height: 18px;
@@ -910,6 +978,11 @@
 
     .mini-btn:hover { background: #f1f5f9; }
 
+    /* Reset sits apart from the per-section settings: a full-width action
+       separated by a rule, not tied to any one group */
+    .controls-reset { border-top: 1px solid var(--border); padding-top: 20px; }
+    .controls-reset .mini-btn { width: 100%; }
+
     .sub-label { display: block; margin: 14px 0 8px; font-size: 12px; color: var(--text-soft); }
     .control-label + .sub-label { margin-top: 0; }
 
@@ -995,6 +1068,7 @@
   </div>
 
   <div class="search-overlay" id="searchOverlay" hidden></div>
+  <div class="search-scrim" id="searchScrim"></div>
   <div class="nav-flyout" id="navFlyout" hidden></div>
 
   <aside class="controls">
@@ -1032,8 +1106,26 @@
         <input type="checkbox" id="searchToggle" checked />
         Search field
       </label>
+      <span class="sub-label">Field style</span>
       <label class="check">
-        <input type="checkbox" id="recentSearchesToggle" checked />
+        <input type="radio" name="searchFieldStyle" value="m2" checked />
+        Material 2 (underline)
+      </label>
+      <label class="check">
+        <input type="radio" name="searchFieldStyle" value="m3" />
+        Material 3 (pill)
+      </label>
+      <span class="sub-label">Results</span>
+      <label class="check">
+        <input type="checkbox" id="includeL3" checked autocomplete="off" />
+        Include sub-pages (L3)
+      </label>
+      <label class="check">
+        <input type="checkbox" id="includeSections" />
+        Include sections
+      </label>
+      <label class="check">
+        <input type="checkbox" id="recentSearchesToggle" />
         Recent searches
       </label>
     </section>
@@ -1069,6 +1161,10 @@
         <input type="checkbox" id="showRoleToggle" checked />
         Show role
       </label>
+    </section>
+
+    <section class="controls-reset">
+      <button type="button" class="mini-btn" id="resetPrototype">Reset prototype</button>
     </section>
 
   </aside>
@@ -1112,16 +1208,14 @@
       { label: "Home", icon: "home" },
       { label: "IoT Hub", icon: "hub", badge: "NEW", context: [
         { label: "Installed Items", icon: "inventory_2" },
-        { label: "Devices", icon: "devices_other" },
+        { label: "Device library", icon: "devices_other" },
         { label: "Solution Templates", icon: "dashboard_customize" },
         { label: "Widgets", icon: "widgets" },
         { label: "Calculated Fields", icon: "functions" },
         { label: "Alarm Rules", icon: "rule" },
         { label: "Rule Chains", icon: "account_tree" }
       ] },
-      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW", context: [
-        { label: "Chats menu", icon: "forum" }
-      ] },
+      { label: "AI solution creator", icon: "auto_awesome", badge: "NEW" },
       {
         label: "Monitor",
         icon: "dashboard",
@@ -1275,17 +1369,25 @@
         { label: "Bundles", icon: "inventory_2" },
         { label: "Applications", icon: "apps" },
         { label: "QR code widget", icon: "qr_code" }
+      ] },
+      /* Reached from the account menu, not the nav — `hidden` keeps it out of the
+         sidebar, but it's still indexed for search and rendered as a content page. */
+      { label: "Account", icon: "account_circle", hidden: true, context: [
+        { label: "Profile", icon: "person" },
+        { label: "Security", icon: "lock" },
+        { label: "Notification settings", icon: "settings" }
       ] }
     ];
 
     const state = {
       sidebarOpen: true,
-      hideL2: false,
       activePage: "Home",
       activeTab: null,
       showRole: true,
-      recentSearchesOn: true,
-      recentSearches: []
+      recentSearchesOn: false,
+      recentSearches: [],
+      includeL3: true,
+      includeSections: false
     };
 
     const DEFAULT_EMAIL = "john.doe@thingsboard.io";
@@ -1342,7 +1444,6 @@
       wrap.appendChild(btn);
 
       if (item.children) {
-        wrap.className = "nav-section";
         btn.classList.add("nav-group");
         const chevron = el("span", "material-symbols-rounded nav-chevron");
         chevron.textContent = "keyboard_arrow_up";
@@ -1365,18 +1466,13 @@
         btn.addEventListener("click", () => setActivePage(item.label, btn.dataset.page));
       }
 
-      /* Rail hover: sections open a flyout with their children; leaves show a
-         label chip — mirrors the reference behaviour */
-      if (level === 1) {
+      /* Rail hover: sections open a flyout with their children. Leaves have no
+         hover affordance in the rail. */
+      if (level === 1 && item.children) {
         btn.addEventListener("mouseenter", () => {
           if (!state.sidebarOpen) openFlyout(btn, item, fullPath);
         });
-        btn.addEventListener("mouseleave", () => {
-          /* Tooltips dismiss immediately — the grace period only exists for
-             travelling into a panel, which a tooltip doesn't allow */
-          if (navFlyout.classList.contains("is-label")) closeFlyout();
-          else scheduleCloseFlyout();
-        });
+        btn.addEventListener("mouseleave", scheduleCloseFlyout);
       }
 
       return wrap;
@@ -1392,51 +1488,37 @@
       const wasClosed = navFlyout.hidden || navFlyout.classList.contains("is-leaving");
       navFlyout.classList.remove("is-leaving");
       navFlyout.textContent = "";
-      navFlyout.classList.toggle("is-label", !item.children);
 
-      if (item.children) {
-        const title = el("span", "nav-flyout-title");
-        title.textContent = item.label;
-        navFlyout.appendChild(title);
+      const title = el("span", "nav-flyout-title");
+      title.textContent = item.label;
+      navFlyout.appendChild(title);
 
-        item.children.forEach((child) => {
-          const row = el("button", "flyout-item");
-          row.type = "button";
-          if (child.iconText) {
-            const tile = el("span", "nav-icontext");
-            tile.textContent = child.iconText;
-            row.appendChild(tile);
-          } else if (child.icon) {
-            const icon = el("span", "material-symbols-rounded");
-            icon.textContent = child.icon;
-            row.appendChild(icon);
-          }
-          const childPath = [...fullPath, child.label].join(" > ");
-          row.append(child.label);
-          row.classList.toggle("is-active", state.activePage === childPath);
-          row.addEventListener("click", () => {
-            setActivePage(child.label, childPath);
-            closeFlyout();
-          });
-          navFlyout.appendChild(row);
-        });
-      } else {
-        navFlyout.append(item.label);
-        if (item.badge) {
-          const badge = el("span", "nav-badge");
-          badge.textContent = item.badge;
-          navFlyout.appendChild(badge);
+      item.children.forEach((child) => {
+        const row = el("button", "flyout-item");
+        row.type = "button";
+        if (child.iconText) {
+          const tile = el("span", "nav-icontext");
+          tile.textContent = child.iconText;
+          row.appendChild(tile);
+        } else if (child.icon) {
+          const icon = el("span", "material-symbols-rounded");
+          icon.textContent = child.icon;
+          row.appendChild(icon);
         }
-      }
+        const childPath = [...fullPath, child.label].join(" > ");
+        row.append(child.label);
+        row.classList.toggle("is-active", state.activePage === childPath);
+        row.addEventListener("click", () => {
+          setActivePage(child.label, childPath);
+          closeFlyout();
+        });
+        navFlyout.appendChild(row);
+      });
 
       navFlyout.hidden = false;
-      /* Section panels top-align with the row (QA popover); leaf tooltips
-         centre on it (QA tooltip). Both clamped to the viewport. */
+      /* Panels top-align with the row (QA popover), clamped to the viewport. */
       const rect = btn.getBoundingClientRect();
-      const top = item.children
-        ? rect.top
-        : rect.top + rect.height / 2 - navFlyout.offsetHeight / 2;
-      navFlyout.style.top = Math.max(8, Math.min(top, window.innerHeight - navFlyout.offsetHeight - 8)) + "px";
+      navFlyout.style.top = Math.max(8, Math.min(rect.top, window.innerHeight - navFlyout.offsetHeight - 8)) + "px";
 
       /* Animate a fresh appearance only — moving along the rail swaps the
          content in place instead of closing and reopening per item */
@@ -1528,7 +1610,7 @@
 
     function buildNav() {
       nav.textContent = "";
-      menu.forEach((item) => nav.appendChild(navItem(item, 1, [])));
+      menu.forEach((item) => { if (!item.hidden) nav.appendChild(navItem(item, 1, [])); });
       setAllGroups(true);
       highlightActive();
       renderContent();
@@ -1661,6 +1743,9 @@
       const emailLabel = el("div", "account-menu-email");
       emailLabel.textContent = currentUser.email;
       head.appendChild(emailLabel);
+      /* Selecting the email shouldn't close the menu (the document click handler
+         closes it otherwise) — keep the click inside the header */
+      head.addEventListener("click", (event) => event.stopPropagation());
       menu.appendChild(head);
 
       [["account_circle", "Account"], ["logout", "Logout"]].forEach(([iconName, label]) => {
@@ -1671,6 +1756,13 @@
         icon.textContent = iconName;
         item.appendChild(icon);
         item.append(label);
+        if (label === "Account") {
+          item.addEventListener("click", (event) => {
+            event.stopPropagation();
+            setActivePage("Account", "Account");
+            closeAccountMenus();
+          });
+        }
         menu.appendChild(item);
       });
 
@@ -1809,8 +1901,20 @@
 
     const searchInput = document.getElementById("menuSearch");
     const searchOverlay = document.getElementById("searchOverlay");
+    const searchScrim = document.getElementById("searchScrim");
     const searchClear = document.getElementById("searchClear");
     let searchActive = -1;
+
+    /* Sits the overlay (and the scrim beneath it) just under the search field so
+       they track the field's height rather than a hard-coded offset — the same
+       idea the flyout uses. The scrim's visibility is handled in CSS via :has(). */
+    function positionSearchOverlay() {
+      const rect = document.querySelector(".nav-search").getBoundingClientRect();
+      if (!rect.height) return;   // field hidden (rail / search off) — nothing to anchor to
+      const top = Math.round(rect.bottom) + "px";     // whole px — avoids a sub-pixel seam
+      searchOverlay.style.top = top;                  // flush under the field panel
+      searchScrim.style.top = top;                    // scrim starts where the field ends
+    }
 
     /* Keyboard focus stays in the input; the highlight walks the rows */
     function setSearchActive(index) {
@@ -1826,11 +1930,10 @@
        A breadcrumb of ancestor labels rides along so results in different
        branches — "All" under both Customers and Devices — stay identifiable.
 
-       Each result also carries two candidate icons so the list mirrors the
-       sidebar: `iconShown` is the deepest rendered row's icon (the L2 item, or
-       L1 for a top-level page), `iconHidden` is always the L1 section icon —
-       used when "Hide level 2 icons" is on, since L2 rows then show no icon.
-       `chain` is the rendered ancestors (context tabs inherit their parent's). */
+       `iconShown` is the deepest rendered row's icon (the L2 item, or L1 for a
+       top-level page); results always show it, independent of the menu's "Hide
+       level 2 icons" setting (that's a menu-display choice only). `chain` is the
+       rendered ancestors (context tabs inherit their parent's). */
     function searchIndex() {
       const items = [];
 
@@ -1839,17 +1942,22 @@
           const fullLabels = [...pathLabels, item.label];
           const myChain = rendered ? [...chain, item] : chain;
           const shownSrc = myChain[Math.min(myChain.length - 1, 1)];
-          const hiddenSrc = myChain[0];
-          items.push({
-            label: item.label,
-            breadcrumb: pathLabels.join(" • "),
-            path: fullLabels.join(" > "),
-            isGroup: Boolean(item.children),
-            iconShown: { icon: shownSrc.icon, iconText: shownSrc.iconText },
-            iconHidden: { icon: hiddenSrc.icon, iconText: hiddenSrc.iconText }
-          });
+          const isGroup = Boolean(item.children);
+          /* Sections are containers, not destinations — only indexed when
+             "Include sections" is on. Their children are always walked so the
+             pages under them stay findable either way. */
+          if (!isGroup || state.includeSections) {
+            items.push({
+              label: item.label,
+              breadcrumb: pathLabels.join(" • "),
+              path: fullLabels.join(" > "),
+              isGroup: isGroup,
+              iconShown: { icon: shownSrc.icon, iconText: shownSrc.iconText }
+            });
+          }
           if (item.children) walk(item.children, fullLabels, myChain, true);
-          if (item.context) walk(item.context, fullLabels, myChain, false);
+          /* L3 sub-pages (context) are search-only and gated by the control */
+          if (item.context && state.includeL3) walk(item.context, fullLabels, myChain, false);
         });
       }
 
@@ -1914,6 +2022,7 @@
         searchOverlay.appendChild(row);
       });
 
+      positionSearchOverlay();
       searchOverlay.hidden = false;
       setSearchActive(0);
     }
@@ -1939,14 +2048,13 @@
         searchOverlay.appendChild(none);
       }
 
-      /* Show the icon that matches the sidebar under the current setting:
-         the L2 row's icon normally, the L1 section icon when L2 icons are hidden. */
-      const hideL2 = body.classList.contains("hide-l2-icons");
       matches.forEach((item, index) => {
         const row = el("button", "search-result");
         row.type = "button";
         row.addEventListener("mouseenter", () => setSearchActive(index));
-        const iconSrc = hideL2 ? item.iconHidden : item.iconShown;
+        /* Results always show their own icon — the menu's "Hide level 2 icons"
+           setting is a menu-display choice and doesn't affect search. */
+        const iconSrc = item.iconShown;
         if (iconSrc.iconText) {
           const box = el("span", "nav-icontext");
           box.textContent = iconSrc.iconText;
@@ -1967,6 +2075,7 @@
         row.addEventListener("click", () => pickResult(item));
         searchOverlay.appendChild(row);
       });
+      positionSearchOverlay();
       searchOverlay.hidden = false;
       setSearchActive(0);
     }
@@ -2005,8 +2114,26 @@
           renderContent();
         }
         revealInSidebar(target.path, isGroup);
+      } else {
+        /* No sidebar row (the account page) — open its content, nothing to reveal.
+           The page is the deepest prefix that resolves to a menu node; anything
+           deeper is an L3 tab. */
+        const parts = item.path.split(" > ");
+        let pagePath = null;
+        for (let n = parts.length; n >= 1 && !pagePath; n--) {
+          const p = parts.slice(0, n).join(" > ");
+          if (nodeAtPath(p)) pagePath = p;
+        }
+        if (pagePath) {
+          state.activePage = pagePath;
+          state.activeTab = item.path === pagePath ? null : item.label;
+          pageTitle.textContent = pagePath.split(" > ").pop();
+          highlightActive();
+          renderContent();
+        }
       }
       searchInput.value = "";
+      searchClear.hidden = true;
       searchOverlay.hidden = true;
     }
 
@@ -2080,6 +2207,7 @@
       body.classList.toggle("search-off", !event.target.checked);
       if (!event.target.checked) {
         searchInput.value = "";
+        searchClear.hidden = true;
         searchOverlay.hidden = true;
       }
     });
@@ -2087,6 +2215,25 @@
     document.getElementById("recentSearchesToggle").addEventListener("change", (event) => {
       state.recentSearchesOn = event.target.checked;
       if (!event.target.checked && !searchInput.value.trim()) searchOverlay.hidden = true;
+    });
+
+    document.querySelectorAll('input[name="searchFieldStyle"]').forEach((radio) => {
+      radio.addEventListener("change", (event) => {
+        if (event.target.checked) body.classList.toggle("search-field-m3", event.target.value === "m3");
+      });
+    });
+
+    /* Re-render only when a search is actually showing results — otherwise an
+       empty field would route to the recent-searches overlay and pop it open
+       from a controls-panel toggle. */
+    document.getElementById("includeL3").addEventListener("change", (event) => {
+      state.includeL3 = event.target.checked;
+      if (searchInput.value.trim()) renderSearch();
+    });
+
+    document.getElementById("includeSections").addEventListener("change", (event) => {
+      state.includeSections = event.target.checked;
+      if (searchInput.value.trim()) renderSearch();
     });
 
     /* White mode paints both surfaces; Primary paints both with the theme,
@@ -2124,7 +2271,6 @@
     });
 
     document.getElementById("hideL2Icons").addEventListener("change", (event) => {
-      state.hideL2 = event.target.checked;
       body.classList.toggle("hide-l2-icons", event.target.checked);
     });
 
@@ -2170,13 +2316,15 @@
 
     function syncFromControls() {
       setSidebarOpen(state.sidebarOpen);
-      const hideL2 = document.getElementById("hideL2Icons");
-      state.hideL2 = hideL2.checked;
-      body.classList.toggle("hide-l2-icons", hideL2.checked);
+      body.classList.toggle("hide-l2-icons", document.getElementById("hideL2Icons").checked);
       applyChromeMode();
       const selStyle = document.querySelector('input[name="selectStyle"]:checked');
       body.classList.toggle("strong-select", selStyle && selStyle.value === "strong");
       body.classList.toggle("search-off", !document.getElementById("searchToggle").checked);
+      const fieldStyle = document.querySelector('input[name="searchFieldStyle"]:checked');
+      body.classList.toggle("search-field-m3", fieldStyle && fieldStyle.value === "m3");
+      state.includeL3 = document.getElementById("includeL3").checked;
+      state.includeSections = document.getElementById("includeSections").checked;
       state.recentSearchesOn = document.getElementById("recentSearchesToggle").checked;
       currentUser.firstName = document.getElementById("accountFirstName").value.trim();
       currentUser.lastName = document.getElementById("accountLastName").value.trim();
@@ -2185,6 +2333,40 @@
       buildNav();
       renderAccounts();
     }
+
+    /* Puts every control back to its initial value and the prototype back to a
+       first-load state, then re-syncs. syncFromControls reads the controls, so
+       it's enough to set them and re-run it. */
+    function resetPrototype() {
+      document.querySelector('input[name="selectStyle"][value="soft"]').checked = true;
+      document.getElementById("hideL2Icons").checked = false;
+      document.getElementById("searchToggle").checked = true;
+      document.querySelector('input[name="searchFieldStyle"][value="m2"]').checked = true;
+      document.getElementById("includeL3").checked = true;
+      document.getElementById("includeSections").checked = false;
+      document.getElementById("recentSearchesToggle").checked = false;
+      document.querySelector('input[name="chromeMode"][value="white"]').checked = true;
+      document.getElementById("whiteSidebar").checked = false;
+      document.getElementById("accountFirstName").value = "John";
+      document.getElementById("accountLastName").value = "Doe";
+      document.getElementById("accountEmail").value = DEFAULT_EMAIL;
+      document.getElementById("showRoleToggle").checked = true;
+
+      state.sidebarOpen = true;
+      state.activePage = "Home";
+      state.activeTab = null;
+      state.recentSearches = [];
+      body.classList.remove("chrome-hidden");
+      searchInput.value = "";
+      searchClear.hidden = true;
+      searchOverlay.hidden = true;
+      pageTitle.textContent = "Home";
+
+      applyTheme(defaultTheme);
+      syncFromControls();
+    }
+
+    document.getElementById("resetPrototype").addEventListener("click", resetPrototype);
 
     applyTheme(defaultTheme);
     syncFromControls();
