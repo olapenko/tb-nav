@@ -181,9 +181,6 @@
     body.chrome-white .topbar .round-btn:hover { background: var(--fill-4); }
     body.sidebar-white .sidebar .round-btn:hover { background: var(--fill-4); }
     body.sidebar-white .avatar { background: var(--theme); color: var(--on-theme); }
-    /* Wash on the containing section is a rail-only signal: expanded view
-       keeps exactly one washed row — the active page itself */
-    body.sidebar-white.rail .nav-btn.is-active-parent { background: var(--theme-soft); }
 
     /* Icon weight is a surface property, not a state signal: L1 filled on
        dark surfaces, outlined on white; L2 stays outlined everywhere to sit
@@ -210,6 +207,19 @@
 
     body.rail .sidebar-head { padding: 0; justify-content: center; }
     body.rail .brand { display: none; }
+
+    /* Rail toggle rests as the TB mark and flips to the burger on hover/focus
+       (click still expands, as in the full view). The mark inherits currentColor,
+       so it tracks the sidebar's ink — white on primary, dark on the white
+       sidebar — the same way the burger does. Full view is unaffected. */
+    .tb-logo { display: none; }
+    .tb-logo svg { display: block; width: 24px; height: 24px; }
+    body.rail #menuToggle .tb-logo { display: grid; }
+    body.rail #menuToggle .material-symbols-rounded { display: none; }
+    body.rail #menuToggle:hover .tb-logo,
+    body.rail #menuToggle:focus-visible .tb-logo { display: none; }
+    body.rail #menuToggle:hover .material-symbols-rounded,
+    body.rail #menuToggle:focus-visible .material-symbols-rounded { display: inline-block; }
 
     .notif { position: relative; }   /* 40px round-btn sizing; relative anchors the count */
 
@@ -416,8 +426,9 @@
     body.rail .nav-btn .nav-chevron { display: none; }
     body.rail .nav-children { display: none; }
     body.rail .nav-btn[data-level="1"] { border-bottom: 0; }
-    /* A section whose page is active keeps the wash on its rail icon */
-    body.rail .nav-btn.is-active-parent { background: var(--on-theme-active); }
+    /* A section holding the active page shows the ribbon only (see the
+       you-are-here stroke below) — no wash, since the selection is inside
+       the section, not on it. Mirrors the expanded view. */
 
     /* ---------- App: menu search ---------- */
 
@@ -681,7 +692,21 @@
 
     /* Theme-agnostic match: bold near-black, no colour accent */
     .search-result mark { background: none; color: var(--ink-87); font-weight: 700; }
+    /* Demoted breadcrumb match: bold, but no colour jump — stays the
+       breadcrumb's own ink so the emphasis reads as weight, not a darker mark. */
+    .search-result-context mark { color: var(--ink-60); }
     .search-empty { padding: 10px 18px; font-size: 13px; color: var(--ink-60); }
+
+    /* Breadcrumb matches (the "Match breadcrumbs" demo) ride below the name
+       matches: a hairline marks the break — no label, since the mark on each
+       breadcrumb already says why the row is here — and the overflow note keeps
+       a broad query from reading as "everything matched". */
+    .search-group-split {
+      height: 0;
+      margin: 6px 10px;
+      border-top: 1px solid var(--line-8);
+    }
+    .search-more { padding: 4px 18px 10px; font-size: 12px; color: var(--ink-38); }
 
     .search-recent-heading {
       display: flex;
@@ -757,7 +782,6 @@
 
     /* Filled row needs no pointer; containment keeps the stroke, loses the wash */
     body.strong-select .nav-btn.is-active::before { content: none; }
-    body.strong-select.rail .nav-btn.is-active-parent { background: transparent; }
 
     body.strong-select .flyout-item.is-active { background: var(--theme); color: var(--on-theme); }
     body.strong-select .flyout-item.is-active .material-symbols-rounded,
@@ -984,6 +1008,7 @@
     .controls-reset .mini-btn { width: 100%; }
 
     .sub-label { display: block; margin: 14px 0 8px; font-size: 12px; color: var(--text-soft); }
+    .sub-label[hidden] { display: none; }   /* explicit display above would defeat the attribute otherwise */
     .control-label + .sub-label { margin-top: 0; }
 
     .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
@@ -1026,19 +1051,26 @@
           <img src="https://static.eu.thingsboard.cloud/assets/logo_title_white_cloud.svg" alt="ThingsBoard" />
         </div>
         <button type="button" class="round-btn" id="menuToggle" aria-label="Toggle sidebar">
+          <span class="tb-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M11.3348 0C9.20753 0 7.21611 0.593571 5.51374 1.61507C5.02832 1.22045 4.41836 1.00079 3.7837 1.00062C3.78361 1.00062 3.78353 1.00062 3.78344 1.00062C2.27187 1.00068 1.03248 2.24007 1.03256 3.75142C1.03256 3.75169 1.03256 3.75195 1.03256 3.75222C1.0333 4.38324 1.25206 4.98829 1.64031 5.47152C0.603051 7.18356 4.5004e-05 9.18956 4.5004e-05 11.3335C-0.000972727 11.4205 0.0152802 11.5068 0.0478621 11.5875C0.080444 11.6681 0.128707 11.7415 0.189855 11.8033C0.251003 11.8652 0.323821 11.9143 0.404088 11.9478C0.484356 11.9813 0.570478 11.9986 0.657465 11.9986C0.744451 11.9986 0.830573 11.9813 0.910841 11.9478C0.991109 11.9143 1.06393 11.8652 1.12507 11.8033C1.18622 11.7415 1.23448 11.6681 1.26707 11.5875C1.29965 11.5068 1.3159 11.4205 1.31488 11.3335C1.31488 9.48112 1.81884 7.75289 2.69325 6.26612C3.03572 6.41495 3.40371 6.50231 3.78219 6.50289C3.7825 6.50289 3.78281 6.50289 3.78312 6.50289C5.29476 6.50294 6.53437 5.26353 6.5343 3.75209C6.5343 3.75199 6.5343 3.75189 6.5343 3.75179C6.53418 3.37688 6.44889 3.01218 6.30308 2.67215C7.78187 1.81096 9.49699 1.3152 11.3345 1.3152C11.4215 1.31622 11.5078 1.29996 11.5885 1.26739C11.6691 1.23481 11.7425 1.18656 11.8044 1.12542C11.8662 1.06428 11.9154 0.991466 11.9489 0.91121C11.9824 0.830953 11.9997 0.744844 11.9997 0.65787C11.9997 0.570895 11.9824 0.484786 11.9489 0.404529C11.9154 0.324273 11.8662 0.251463 11.8044 0.190323C11.7425 0.129184 11.6691 0.0809295 11.5885 0.048352C11.5078 0.0157746 11.4215 -0.000477499 11.3345 0.000540093L11.3348 0ZM3.78295 2.31571C4.22642 2.31586 4.62228 2.50409 4.89566 2.84641C4.90014 2.85184 4.90471 2.85721 4.90936 2.8625C5.10972 3.11595 5.21931 3.42891 5.21942 3.75211C5.21931 4.55278 4.58431 5.18773 3.7836 5.18803C3.45585 5.18743 3.13851 5.07488 2.88359 4.86897C2.88328 4.86874 2.88297 4.86852 2.88266 4.8683C2.54411 4.59585 2.34747 4.18604 2.34684 3.75146C2.34703 2.95079 2.9821 2.31586 3.78295 2.31571Z" fill="currentColor"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M5.02411 7.71161C4.91221 7.82846 4.84664 7.98984 4.85479 8.16689C4.86201 8.32023 4.92328 8.46839 5.03008 8.58067C5.54047 9.0948 6.54682 10.0972 6.54682 10.0972L7.43513 9.21007C7.43513 9.21007 6.46215 8.23811 5.92192 7.69743C5.80162 7.57501 5.64068 7.5239 5.47101 7.52313C5.29414 7.52229 5.13596 7.59467 5.02407 7.71152L5.02411 7.71161ZM7.43516 9.20991L4.68721 11.9576C4.38907 12.2557 4.38907 12.739 4.68721 13.0372L10.7163 19.0655C11.0145 19.3636 11.498 19.3637 11.7962 19.0655L19.247 11.6156C19.5452 11.3174 19.5452 10.8341 19.247 10.5359L17.8497 9.13882L15.4685 6.75712L13.2177 4.50741C12.9195 4.20931 12.4361 4.20931 12.1379 4.50741L7.43534 9.20932L7.43516 9.20991ZM10.2785 6.36703C10.2785 6.36703 9.30553 5.39507 8.7653 4.85439C8.645 4.73197 8.48407 4.68086 8.3144 4.68009C7.96065 4.6784 7.68183 4.96967 7.69812 5.32376C7.70534 5.4771 7.76662 5.62526 7.87342 5.73754C8.3838 6.25167 9.39016 7.25407 9.39016 7.25407L10.2785 6.36693L10.2785 6.36703ZM15.468 6.75797C15.468 6.75797 16.4401 5.78511 16.9809 5.24496C17.1033 5.12467 17.1545 4.96376 17.1552 4.79412C17.1569 4.44042 16.8656 4.16164 16.5115 4.17793C16.3581 4.18514 16.2099 4.24641 16.0976 4.35319C15.5834 4.86351 14.5809 5.86972 14.5809 5.86972L15.4681 6.75791L15.468 6.75797ZM17.8496 9.13914C17.8496 9.13914 18.8216 8.16629 19.3624 7.62613C19.4848 7.50584 19.5359 7.34493 19.5367 7.17529C19.5384 6.82159 19.2471 6.54281 18.893 6.5591C18.7396 6.56631 18.5914 6.62758 18.4791 6.73437C17.9649 7.24469 16.9624 8.2509 16.9624 8.2509L17.8496 9.13909L17.8496 9.13914ZM16.4989 14.3635C16.4989 14.3635 17.4718 15.3355 18.0122 15.876C18.1325 15.9984 18.2935 16.0495 18.4631 16.0503C18.8169 16.052 19.0957 15.7607 19.0794 15.4066L19.0793 15.4068C19.072 15.2534 19.0107 15.1052 18.9039 14.9929C18.3935 14.4788 17.3872 13.4765 17.3872 13.4765L16.4989 14.3636L16.4989 14.3635ZM13.6553 17.2067C13.6553 17.2067 14.6283 18.1786 15.1686 18.7192C15.2889 18.8416 15.4499 18.8927 15.6196 18.8935C15.9733 18.8952 16.2521 18.6039 16.2358 18.2498H16.2357C16.2285 18.0965 16.1672 17.9483 16.0604 17.836C15.55 17.3219 14.5436 16.3195 14.5436 16.3195L13.6553 17.2066L13.6553 17.2067ZM8.4302 16.7802C8.4302 16.7802 7.45811 17.7531 6.91751 18.2934C6.79508 18.4137 6.74396 18.5746 6.74318 18.7442C6.7415 19.0979 7.0328 19.3767 7.38695 19.3604H7.3868C7.54016 19.3532 7.68834 19.2919 7.80064 19.1851C8.31485 18.6748 9.31738 17.6686 9.31738 17.6686L8.43087 16.7807L8.4302 16.7802ZM6.04945 14.4C6.04945 14.4 5.07736 15.3729 4.53676 15.9132C4.41433 16.0335 4.36321 16.1944 4.36243 16.364C4.36075 16.7177 4.65205 16.9965 5.0062 16.9802H5.00605C5.15941 16.973 5.30759 16.9117 5.41989 16.8049C5.9341 16.2947 6.93663 15.2884 6.93663 15.2884L6.04944 14.3998L6.04945 14.4ZM12.5923 7.60933C12.7183 7.48136 12.8898 7.40986 13.0646 7.4124C13.1893 7.41418 13.3086 7.45365 13.4068 7.52561L14.6442 8.433C14.8843 8.60525 14.9551 8.93236 14.8115 9.2063C14.668 9.48023 14.3523 9.62057 14.0652 9.53796L14.5245 11.3338C14.608 11.6602 14.4072 12.0063 14.0758 12.1075L10.7276 13.1297L11.346 15.5206C11.434 15.8483 11.2334 16.1989 10.8994 16.3011C10.5654 16.4032 10.2262 16.2178 10.1443 15.8883L9.37315 12.906C9.28866 12.5793 9.48935 12.2322 9.82135 12.1307L13.171 11.1081L12.8618 9.89936C12.6546 10.1292 12.3193 10.185 12.0679 10.0315C11.8164 9.87796 11.7218 9.5598 11.8439 9.27803L12.4527 7.81917C12.4852 7.74136 12.5327 7.67003 12.5923 7.6094L12.5923 7.60933Z" fill="currentColor"/>
+              <path d="M12.6653 24.0002C14.7926 24.0002 16.784 23.4066 18.4864 22.385C18.9719 22.7797 19.5818 22.9993 20.2165 22.9995C20.2166 22.9995 20.2167 22.9995 20.2168 22.9995C21.7284 22.9994 22.9678 21.7601 22.9677 20.2487C22.9677 20.2484 22.9677 20.2481 22.9677 20.2479C22.967 19.6168 22.7482 19.0117 22.36 18.5286C23.3969 16.8173 23.9999 14.8111 23.9999 12.6672C24.001 12.5801 23.9849 12.4938 23.9523 12.413C23.9198 12.3323 23.8715 12.2589 23.8104 12.197C23.7492 12.135 23.6764 12.0859 23.596 12.0523C23.5157 12.0187 23.4296 12.0015 23.3425 12.0015C23.2555 12.0015 23.1693 12.0187 23.089 12.0523C23.0087 12.0859 22.9359 12.135 22.8747 12.197C22.8135 12.2589 22.7653 12.3323 22.7327 12.413C22.7002 12.4938 22.684 12.5801 22.6851 12.6672C22.6851 14.5196 22.1811 16.2479 21.3067 17.7346C20.9643 17.5858 20.5963 17.4984 20.2178 17.4979C20.2175 17.4979 20.2172 17.4979 20.2169 17.4979C18.7052 17.4978 17.4656 18.7372 17.4657 20.2487C17.4658 20.6236 17.5511 20.9883 17.6969 21.3283C16.2181 22.1895 14.5029 22.6853 12.6654 22.6853C12.5784 22.6842 12.492 22.7004 12.4113 22.7329C12.3305 22.7654 12.2571 22.8137 12.1951 22.8748C12.1332 22.936 12.084 23.0088 12.0505 23.0891C12.0169 23.1694 11.9996 23.2556 11.9996 23.3426C11.9996 23.4296 12.0169 23.5158 12.0505 23.5961C12.084 23.6764 12.1332 23.7492 12.1951 23.8104C12.2571 23.8715 12.3305 23.9198 12.4113 23.9523C12.492 23.9848 12.5784 24.001 12.6654 23.9999L12.6653 24.0002ZM20.2172 21.6848C19.7737 21.6848 19.3778 21.4965 19.1044 21.1541C19.1 21.1487 19.0954 21.1433 19.0908 21.1381C18.8904 20.8846 18.7808 20.5716 18.7807 20.2484C18.7808 19.4478 19.4158 18.8128 20.2165 18.8125C20.5443 18.8131 20.8616 18.9257 21.1165 19.1316C21.1168 19.1318 21.1171 19.132 21.1174 19.1323C21.456 19.4047 21.6526 19.8145 21.6533 20.2491C21.653 21.0498 21.018 21.6848 20.2172 21.6848Z" fill="currentColor"/>
+            </svg>
+          </span>
           <span class="material-symbols-rounded">menu_open</span>
         </button>
       </div>
       <div class="nav-search">
         <label class="nav-search-field">
           <span class="material-symbols-rounded">search</span>
-          <input type="text" id="menuSearch" placeholder="Search menu…" autocomplete="off" />
+          <input type="text" id="menuSearch" placeholder="Go to…" autocomplete="off" />
           <button type="button" class="nav-search-clear" id="searchClear" title="Clear search" aria-label="Clear search" hidden>
             <span class="material-symbols-rounded">close</span>
           </button>
         </label>
       </div>
-      <button type="button" class="rail-search" id="railSearch" title="Search menu" aria-label="Search menu">
+      <button type="button" class="rail-search" id="railSearch" title="Go to page" aria-label="Go to page">
         <span class="material-symbols-rounded">search</span>
       </button>
       <div class="sidebar-scroll">
@@ -1085,12 +1117,17 @@
         <button type="button" class="mini-btn" id="expandAll">Expand all</button>
         <button type="button" class="mini-btn" id="collapseAll">Collapse all</button>
       </div>
-      <span class="sub-label">Selection style</span>
-      <label class="check">
+      <!-- Selection-style control parked: wash + stroke is the signed-off
+           candidate and stays the default (no `strong-select` class = wash), so
+           a lone radio has nothing to choose. Sub-label and both options kept
+           hidden in the DOM so the strong-select CSS/JS stays wired; drop the
+           `hidden` attributes to bring the control back. -->
+      <span class="sub-label" hidden>Selection style</span>
+      <label class="check" hidden>
         <input type="radio" name="selectStyle" value="soft" checked />
         Soft wash + stroke
       </label>
-      <label class="check">
+      <label class="check" hidden>
         <input type="radio" name="selectStyle" value="strong" />
         Primary fill
       </label>
@@ -1101,10 +1138,22 @@
     </section>
 
     <section>
-      <span class="control-label">Search</span>
+      <span class="control-label">Menu search</span>
       <label class="check">
         <input type="checkbox" id="searchToggle" checked />
         Search field
+      </label>
+      <span class="sub-label">Wording</span>
+      <!-- Naming under review: "Go to…" frames it as navigation and stays clear
+           of entity search; "Search menu" is the literal fallback. Signed-off
+           default is "Go to…". Wired live so both can be compared in place. -->
+      <label class="check">
+        <input type="radio" name="searchLabel" value="goto" checked />
+        Go to…
+      </label>
+      <label class="check">
+        <input type="radio" name="searchLabel" value="search" />
+        Search menu
       </label>
       <span class="sub-label">Field style</span>
       <label class="check">
@@ -1123,6 +1172,10 @@
       <label class="check">
         <input type="checkbox" id="includeSections" />
         Include sections
+      </label>
+      <label class="check">
+        <input type="checkbox" id="matchBreadcrumbs" />
+        Match breadcrumbs
       </label>
       <label class="check">
         <input type="checkbox" id="recentSearchesToggle" />
@@ -1387,7 +1440,8 @@
       recentSearchesOn: false,
       recentSearches: [],
       includeL3: true,
-      includeSections: false
+      includeSections: false,
+      matchBreadcrumbs: false
     };
 
     const DEFAULT_EMAIL = "john.doe@thingsboard.io";
@@ -1677,7 +1731,7 @@
       nav.querySelectorAll("[data-page]").forEach((btn) => {
         btn.classList.toggle("is-active", btn.dataset.page === state.activePage);
       });
-      /* In the rail only section icons show — wash the one holding the page */
+      /* In the rail only section icons show — ribbon the one holding the page */
       nav.querySelectorAll(".nav-btn.nav-group").forEach((btn) => {
         btn.classList.toggle("is-active-parent",
           state.activePage.startsWith(btn.dataset.path + " > "));
@@ -1965,8 +2019,8 @@
       return items;
     }
 
-    function highlight(label, query) {
-      const span = el("span", "search-result-title");
+    function highlight(label, query, className = "search-result-title") {
+      const span = el("span", className);
       const at = label.toLowerCase().indexOf(query);
       if (at === -1) {
         span.textContent = label;
@@ -2041,19 +2095,37 @@
         return;
       }
 
-      const matches = searchIndex().filter((item) => item.label.toLowerCase().includes(query));
-      if (!matches.length) {
+      /* Two tiers: a page-name match is the primary hit; when "Match breadcrumbs"
+         is on, a page whose ancestors match (but whose own name doesn't) rides
+         below as a secondary hit. Name match wins, so each item appears once. */
+      const nameMatches = [];
+      const crumbMatches = [];
+      searchIndex().forEach((item) => {
+        if (item.label.toLowerCase().includes(query)) {
+          nameMatches.push(item);
+        } else if (state.matchBreadcrumbs && item.breadcrumb &&
+                   item.breadcrumb.toLowerCase().includes(query)) {
+          crumbMatches.push(item);
+        }
+      });
+
+      if (!nameMatches.length && !crumbMatches.length) {
         const none = el("div", "search-empty");
         none.textContent = "No matches";
         searchOverlay.appendChild(none);
       }
 
-      matches.forEach((item, index) => {
+      let rowCount = 0;
+      /* One row builder for both tiers. A name match marks the title; a
+         breadcrumb match leaves the title plain (the query isn't in it) and
+         marks the breadcrumb instead, so it reads why the row surfaced.
+         Results always show their own icon — the menu's "Hide level 2 icons"
+         setting is a menu-display choice and doesn't affect search. */
+      function appendResultRow(item, markCrumb) {
+        const idx = rowCount++;
         const row = el("button", "search-result");
         row.type = "button";
-        row.addEventListener("mouseenter", () => setSearchActive(index));
-        /* Results always show their own icon — the menu's "Hide level 2 icons"
-           setting is a menu-display choice and doesn't affect search. */
+        row.addEventListener("mouseenter", () => setSearchActive(idx));
         const iconSrc = item.iconShown;
         if (iconSrc.iconText) {
           const box = el("span", "nav-icontext");
@@ -2067,14 +2139,36 @@
         const text = el("span", "search-result-text");
         text.appendChild(highlight(item.label, query));
         if (item.breadcrumb) {
-          const context = el("span", "search-result-context");
-          context.textContent = item.breadcrumb;
-          text.appendChild(context);
+          if (markCrumb) {
+            text.appendChild(highlight(item.breadcrumb, query, "search-result-context"));
+          } else {
+            const context = el("span", "search-result-context");
+            context.textContent = item.breadcrumb;
+            text.appendChild(context);
+          }
         }
         row.appendChild(text);
         row.addEventListener("click", () => pickResult(item));
         searchOverlay.appendChild(row);
-      });
+      }
+
+      nameMatches.forEach((item) => appendResultRow(item, false));
+
+      /* Breadcrumb matches: split off below (only when there are name matches to
+         divide from) and capped, so a broad query can't bury the real hits. */
+      if (crumbMatches.length) {
+        if (nameMatches.length) {
+          searchOverlay.appendChild(el("div", "search-group-split"));
+        }
+        const CRUMB_CAP = 8;
+        crumbMatches.slice(0, CRUMB_CAP).forEach((item) => appendResultRow(item, true));
+        if (crumbMatches.length > CRUMB_CAP) {
+          const more = el("div", "search-more");
+          more.textContent = `+${crumbMatches.length - CRUMB_CAP} more under matching sections`;
+          searchOverlay.appendChild(more);
+        }
+      }
+
       positionSearchOverlay();
       searchOverlay.hidden = false;
       setSearchActive(0);
@@ -2236,6 +2330,11 @@
       if (searchInput.value.trim()) renderSearch();
     });
 
+    document.getElementById("matchBreadcrumbs").addEventListener("change", (event) => {
+      state.matchBreadcrumbs = event.target.checked;
+      if (searchInput.value.trim()) renderSearch();
+    });
+
     /* White mode paints both surfaces; Primary paints both with the theme,
        unless the legacy "White sidebar" override keeps the sidebar white.
        The override only means something under Primary, so it's only shown there. */
@@ -2258,6 +2357,23 @@
           body.classList.toggle("strong-select", event.target.value === "strong");
         }
       });
+    });
+
+    /* Menu-search wording is a naming candidate under review: "Go to…" frames
+       the entry point as navigation (distinct from entity search), "Search menu"
+       is the literal fallback. Drives the field placeholder and the rail
+       button's accessible name together so both can be judged in context. */
+    function applySearchLabel() {
+      const choice = document.querySelector('input[name="searchLabel"]:checked');
+      const goTo = !choice || choice.value === "goto";
+      searchInput.placeholder = goTo ? "Go to…" : "Search menu…";
+      const railSearch = document.getElementById("railSearch");
+      railSearch.title = goTo ? "Go to page" : "Search menu";
+      railSearch.setAttribute("aria-label", goTo ? "Go to page" : "Search menu");
+    }
+
+    document.querySelectorAll('input[name="searchLabel"]').forEach((radio) => {
+      radio.addEventListener("change", applySearchLabel);
     });
 
     document.getElementById("whiteSidebar").addEventListener("change", applyChromeMode);
@@ -2323,8 +2439,10 @@
       body.classList.toggle("search-off", !document.getElementById("searchToggle").checked);
       const fieldStyle = document.querySelector('input[name="searchFieldStyle"]:checked');
       body.classList.toggle("search-field-m3", fieldStyle && fieldStyle.value === "m3");
+      applySearchLabel();
       state.includeL3 = document.getElementById("includeL3").checked;
       state.includeSections = document.getElementById("includeSections").checked;
+      state.matchBreadcrumbs = document.getElementById("matchBreadcrumbs").checked;
       state.recentSearchesOn = document.getElementById("recentSearchesToggle").checked;
       currentUser.firstName = document.getElementById("accountFirstName").value.trim();
       currentUser.lastName = document.getElementById("accountLastName").value.trim();
@@ -2342,8 +2460,10 @@
       document.getElementById("hideL2Icons").checked = false;
       document.getElementById("searchToggle").checked = true;
       document.querySelector('input[name="searchFieldStyle"][value="m2"]').checked = true;
+      document.querySelector('input[name="searchLabel"][value="goto"]').checked = true;
       document.getElementById("includeL3").checked = true;
       document.getElementById("includeSections").checked = false;
+      document.getElementById("matchBreadcrumbs").checked = false;
       document.getElementById("recentSearchesToggle").checked = false;
       document.querySelector('input[name="chromeMode"][value="white"]').checked = true;
       document.getElementById("whiteSidebar").checked = false;
